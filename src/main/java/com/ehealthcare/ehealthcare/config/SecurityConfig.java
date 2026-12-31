@@ -1,6 +1,8 @@
 package com.ehealthcare.ehealthcare.config;
 
 import com.ehealthcare.ehealthcare.common.AppConstants;
+import com.ehealthcare.ehealthcare.service.auth.CustomUserDetailsService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.DisabledException;
@@ -15,7 +17,10 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final CustomUserDetailsService customUserDetailsService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -27,10 +32,10 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/login", "/error", "/access-denied").permitAll()
-                        .requestMatchers("/kiosk/**").permitAll() // PKG02: Bệnh nhân thao tác tự do không cần đăng nhập
-                        .requestMatchers("/admin/**").hasRole("ADMIN")       // PKG01: Nhân viên quản lý
-                        .requestMatchers("/clinic/**").hasRole("DOCTOR")     // PKG03: Bác sĩ
-                        .requestMatchers("/pharmacy/**").hasRole("PHARMACY") // PKG04: NV Quầy thuốc & Thu ngân
+                        .requestMatchers("/kiosk/**").permitAll()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/clinic/**").hasRole("DOCTOR")
+                        .requestMatchers("/pharmacy/**").hasRole("PHARMACY")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
@@ -42,12 +47,18 @@ public class SecurityConfig {
                         .failureHandler(authenticationFailureHandler())
                         .permitAll()
                 )
+                .rememberMe(remember -> remember
+                        .key("eHealthCare-RememberMe-SecretKey-2026")
+                        .rememberMeParameter("remember-me")
+                        .tokenValiditySeconds(7 * 24 * 60 * 60) // Ghi nhớ trong 7 ngày
+                        .userDetailsService(customUserDetailsService)
+                )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout")
                         .invalidateHttpSession(true)
                         .clearAuthentication(true)
-                        .deleteCookies("JSESSIONID")
+                        .deleteCookies("JSESSIONID", "remember-me")
                         .permitAll()
                 )
                 .exceptionHandling(ex -> ex
@@ -62,9 +73,9 @@ public class SecurityConfig {
         return (request, response, authentication) -> {
             CustomUserDetails user = (CustomUserDetails) authentication.getPrincipal();
             String targetUrl = switch (user.getVaiTro()) {
-                case AppConstants.ROLE_ADMIN -> "/admin/patients"; // Mặc định mở M09a
-                case AppConstants.ROLE_DOCTOR -> "/clinic";        // Mở M05a
-                case AppConstants.ROLE_PHARMACY -> "/pharmacy";    // Mở M06a
+                case AppConstants.ROLE_ADMIN -> "/admin/patients";
+                case AppConstants.ROLE_DOCTOR -> "/clinic";
+                case AppConstants.ROLE_PHARMACY -> "/pharmacy";
                 default -> "/login?error";
             };
             response.sendRedirect(request.getContextPath() + targetUrl);

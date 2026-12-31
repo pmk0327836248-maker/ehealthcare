@@ -32,11 +32,11 @@ public class DataInitializer implements CommandLineRunner {
                             .trangThai(AppConstants.TK_HOAT_DONG).build(),
                     TaiKhoanNhanVien.builder()
                             .maNhanVien("NV003").tenDangNhap("quaythuoc1").matKhauHash(mkMacDinh)
-                            .hoTen("Lê Thị Thu Ngân").vaiTro(AppConstants.ROLE_PHARMACY)
+                            .hoTen("Chánh Kho").vaiTro(AppConstants.ROLE_PHARMACY)
                             .trangThai(AppConstants.TK_HOAT_DONG).build(),
                     TaiKhoanNhanVien.builder()
                             .maNhanVien("NV004").tenDangNhap("khoatest").matKhauHash(mkMacDinh)
-                            .hoTen("Phạm Tài Khoản Khóa").vaiTro(AppConstants.ROLE_DOCTOR)
+                            .hoTen("Bệu Bé Bỏng").vaiTro(AppConstants.ROLE_DOCTOR)
                             .trangThai(AppConstants.TK_BI_KHOA).build()
             ));
         }
