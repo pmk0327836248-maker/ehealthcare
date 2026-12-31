@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập hệ thống (M08) - eHealthCare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="login-page">
+
+<div class="login-card">
+    <div class="login-title">
+        <h1>eHealthCare</h1>
+        <p>Hệ thống Quản lý Khám bệnh &amp; Phát thuốc Nội bộ</p>
+    </div>
+
+    <div th:if="${param.error}" class="alert alert-error">
+        Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.
+    </div>
+    <div th:if="${param.locked}" class="alert alert-error">
+        Tài khoản của bạn đang ở trạng thái <strong>Bị khóa</strong>. Vui lòng liên hệ Nhân viên quản lý.
+    </div>
+    <div th:if="${param.logout}" class="alert alert-success">
+        Bạn đã đăng xuất khỏi hệ thống an toàn.
+    </div>
+
+    <form th:action="@{/login}" method="post">
+        <div class="form-group">
+            <label for="tenDangNhap">Tên đăng nhập</label>
+            <input type="text" id="tenDangNhap" name="tenDangNhap" placeholder="Nhập tên đăng nhập..." required autofocus>
+        </div>
+        <div class="form-group">
+            <label for="matKhau">Mật khẩu</label>
+            <input type="password" id="matKhau" name="matKhau" placeholder="Nhập mật khẩu..." required>
+        </div>
+        <button type="submit" class="btn-primary">Đăng nhập hệ thống</button>
+    </form>
+
+    <p class="static-note">Quên mật khẩu? Liên hệ Nhân viên quản lý để được hỗ trợ.</p>
+</div>
+
+</body>
+</html>

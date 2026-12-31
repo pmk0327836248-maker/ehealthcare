@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle != null ? pageTitle + ' - eHealthCare' : 'eHealthCare'}">eHealthCare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header class="app-header">
+    <div class="brand-box">
+        <span class="brand-logo">EHC</span>
+        <span class="module-name" th:text="${moduleName != null ? moduleName : 'Hệ thống eHealthCare'}">Hệ thống eHealthCare</span>
+    </div>
+    <div class="user-box" th:if="${currentFullName != null}">
+        <span>
+            <strong th:text="${currentFullName}">Nhân viên</strong>
+            <span class="role-badge" th:text="${currentRole}">Vai trò</span>
+        </span>
+        <form th:action="@{/logout}" method="post" style="display:inline;">
+            <button type="submit" class="btn-logout">Đăng xuất</button>
+        </form>
+    </div>
+</header>
+
+<div class="app-body">
+    <aside class="app-sidebar" th:if="${showSidebar == true}">
+        <ul class="nav-list">
+            <li><a th:href="@{/admin/patients}" class="nav-link" th:classappend="${activeMenu == 'patients'} ? ' active'">1. Hồ sơ BN &amp; Thẻ BH</a></li>
+            <li><a th:href="@{/admin/doctors}" class="nav-link" th:classappend="${activeMenu == 'doctors'} ? ' active'">2. Bác sĩ &amp; Ca trực</a></li>
+            <li><a th:href="@{/admin/catalog}" class="nav-link" th:classappend="${activeMenu == 'catalog'} ? ' active'">3. Khoa &amp; Kho thuốc</a></li>
+            <li><a th:href="@{/admin/config}" class="nav-link" th:classappend="${activeMenu == 'config'} ? ' active'">4. Cấu hình Quy định</a></li>
+            <li><a th:href="@{/admin/statistics}" class="nav-link" th:classappend="${activeMenu == 'statistics'} ? ' active'">5. Thống kê Báo cáo</a></li>
+        </ul>
+        <div class="shift-card">
+            <strong>Trạng thái ca trực</strong><br>
+            <span>Hệ thống hoạt động 24/7</span>
+        </div>
+    </aside>
+
+    <main class="app-content" layout:fragment="content">
+        <!-- Nội dung từng màn hình con sẽ hiển thị tại đây -->
+    </main>
+</div>
+
+</body>
+</html>
