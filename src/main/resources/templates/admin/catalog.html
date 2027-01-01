@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/layout-staff}">
+<head><script defer th:src="@{/js/admin.js}"></script></head>
+<body>
+<main class="admin" layout:fragment="content">
+    <h1>Chuyên khoa và kho thuốc</h1>
+    <nav class="tabs">
+        <a th:classappend="${!stock} ? 'selected'" th:href="@{/admin/catalog}">Chuyên khoa</a>
+        <a th:classappend="${stock} ? 'selected'" th:href="@{/admin/catalog/medicines}">Kho thuốc</a>
+    </nav>
+    <div role="status" hidden class="notice"></div>
+    <section class="panel">
+        <div class="toolbar">
+            <h2 th:text="${stock ? 'Danh sách thuốc' : 'Danh sách chuyên khoa'}"></h2>
+            <input type="search" data-search aria-label="Tìm trong danh mục" placeholder="Tìm theo tên hoặc mã">
+            <select th:if="${stock}" data-filter="stock" aria-label="Lọc tồn kho">
+                <option value="">Tất cả tồn kho</option><option value="low">Sắp hết (1–20)</option>
+                <option value="out">Hết hàng (0)</option><option value="available">Còn hàng (&gt;20)</option>
+                <option value="inactive">Ngừng sử dụng</option>
+            </select>
+            <button class="primary" data-open="item" th:attr="data-title=${stock ? 'Thêm thuốc' : 'Thêm chuyên khoa'}"
+                    th:text="${stock ? '+ Thêm thuốc' : '+ Thêm chuyên khoa'}"></button>
+        </div>
+        <div class="scroll">
+            <table th:unless="${stock}">
+                <thead><tr><th>Mã</th><th>Chuyên khoa</th><th class="number">Giá khám (đ)</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                <tr th:each="k : ${specialties}" th:with="active=${k.trangThai == 'Đang sử dụng'}" data-row th:attr="data-text=|${k.maChuyenKhoa} ${k.tenChuyenKhoa}|">
+                    <td th:text="${k.maChuyenKhoa}"></td><td><strong th:text="${k.tenChuyenKhoa}"></strong></td>
+                    <td class="number" th:text="${#numbers.formatInteger(k.donGiaKham,1,'POINT')}"></td>
+                    <td><span class="badge" th:classappend="${!active} ? 'off'" th:text="${k.trangThai}"></span></td>
+                    <td><button class="link" data-open="item" data-title="Sửa chuyên khoa"
+                        th:attr="data-id=${k.maChuyenKhoa},data-name=${k.tenChuyenKhoa},data-price=${k.donGiaKham}">Sửa</button>
+                        <div th:replace="~{admin/controls :: status('/admin/catalog/specialties/status',${k.maChuyenKhoa},${active},'Ngừng dùng','Mở lại')}"></div></td>
+                </tr>
+                </tbody>
+            </table>
+            <table th:if="${stock}">
+                <thead><tr><th>Thuốc</th><th>Đơn vị</th><th class="number">Đơn giá (đ)</th><th class="number">Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                <tr th:each="t : ${medicines}" th:with="active=${t.trangThai == 'Đang sử dụng'},qty=${t.soLuongTon}" data-row
+                    th:attr="data-text=|${t.maThuoc} ${t.tenThuoc}|,data-stock=${!active ? 'inactive' : (qty == 0 ? 'out' : (qty <= 20 ? 'low' : 'available'))}">
+                    <td><strong th:text="${t.tenThuoc}"></strong><small th:text="${t.maThuoc}"></small></td>
+                    <td th:text="${t.donViTinh}"></td>
+                    <td class="number" th:text="${#numbers.formatInteger(t.donGia,1,'POINT')}"></td>
+                    <td class="number" th:text="${qty}"></td>
+                    <td><span class="badge" th:classappend="${!active ? 'off' : (qty == 0 ? 'out' : (qty <= 20 ? 'low' : ''))}"
+                              th:text="${!active ? t.trangThai : (qty == 0 ? 'Hết hàng' : (qty <= 20 ? 'Sắp hết' : 'Còn hàng'))}"></span></td>
+                    <td>
+                        <button class="link" data-open="item" data-title="Sửa thuốc"
+                                th:attr="data-id=${t.maThuoc},data-name=${t.tenThuoc},data-unit=${t.donViTinh},data-price=${t.donGia}">Sửa</button>
+                        <button class="link" data-open="receipt" th:if="${active}"
+                                th:attr="data-id=${t.maThuoc},data-title=|Nhập kho · ${t.tenThuoc}|">Nhập kho</button>
+                        <div th:replace="~{admin/controls :: status('/admin/catalog/medicines/status',${t.maThuoc},${active},'Ngừng dùng','Mở lại')}"></div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="empty" hidden data-empty>Không có kết quả phù hợp.</p>
+    </section>
+    <dialog id="item" aria-labelledby="item-title">
+        <form method="post" class="edit" data-save th:action="${stock} ? @{/admin/catalog/medicines/save} : @{/admin/catalog/specialties/save}">
+            <div class="wide buttons title"><h2 id="item-title"></h2><button type="button" aria-label="Đóng" data-close>×</button></div>
+            <input type="hidden" name="create">
+            <label>Mã *<input name="id" pattern="[A-Z0-9_\-]+" th:maxlength="${stock ? 15 : 10}" required></label>
+            <label>Tên *<input name="name" th:maxlength="${stock ? 150 : 100}" required></label>
+            <label th:if="${stock}">Đơn vị tính *<input name="unit" maxlength="30" required></label>
+            <label>Đơn giá (đ) *<input name="price" type="number" min="0" max="999999999999999999" required></label>
+            <label th:if="${stock}" class="wide" data-initial>Tồn kho ban đầu *
+                <input name="initialStock" type="number" min="0" max="2147483647" value="0" required>
+            </label>
+            <p th:if="${stock}" class="wide">Dùng nút Nhập kho để tăng số lượng sau khi lưu.</p>
+            <div th:replace="~{admin/controls :: dialogButtons}"></div>
+        </form>
+    </dialog>
+    <dialog id="receipt" th:if="${stock}" aria-labelledby="receipt-title">
+        <form method="post" class="edit" data-save th:action="@{/admin/catalog/medicines/receive}">
+            <div class="wide buttons title"><h2 id="receipt-title"></h2><button type="button" aria-label="Đóng" data-close>×</button></div>
+            <input name="id" type="hidden">
+            <label class="wide">Số lượng nhập thêm *<input name="quantity" type="number" min="1" max="2147483647" required></label>
+            <div th:replace="~{admin/controls :: dialogButtons}"></div>
+        </form>
+    </dialog>
+</main>
+</body>
+</html>

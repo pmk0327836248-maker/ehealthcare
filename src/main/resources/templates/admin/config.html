@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/layout-staff}">
+<head><script defer th:src="@{/js/admin.js}"></script><script defer th:src="@{/js/settings.js}"></script></head>
+<body>
+<main class="admin" layout:fragment="content">
+    <h1>Cấu hình quy định</h1>
+    <div role="status" hidden class="notice"></div>
+    <form id="settings" th:action="@{/admin/config}" method="post" th:attr="data-revision=${revision},data-header=${_csrf.headerName}">
+        <section class="panel">
+            <div class="toolbar"><h2>Ca trực <span id="count"></span></h2>
+                <p>Giờ kết thúc sớm hơn giờ bắt đầu thuộc ngày hôm sau.</p>
+                <button type="button" class="primary" id="add-shift">+ Thêm ca</button>
+            </div>
+            <div class="scroll">
+                <table>
+                    <thead><tr><th>Tên ca trực</th><th>Bắt đầu</th><th>Kết thúc</th><th>Thao tác</th></tr></thead>
+                    <tbody id="shifts"></tbody>
+                </table>
+            </div>
+            <label class="check"><input name="confirmMove" type="checkbox">Tôi xác nhận chuyển các lịch tương lai chưa có lượt đăng ký sang giờ mới.</label>
+        </section>
+        <section class="panel">
+            <div class="toolbar"><h2>Chính sách bảo hiểm</h2><p>Hóa đơn đã thanh toán giữ nguyên số tiền.</p></div>
+            <div class="scroll">
+                <table>
+                    <thead><tr><th>Hình thức</th><th>Phí tháng (đ)</th><th>Chi trả (%)</th><th>Tối đa mỗi lần khám (đ)</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${plans}" th:with="locked=${p.maLoaiBH == 'KBH'},defaults=${planDefaults[p.maLoaiBH]}" th:attr="data-plan=${locked ? null : p.maLoaiBH}">
+                        <td><strong th:text="${p.tenLoaiBH}"></strong><small th:text="${locked ? 'KBH · Chỉ đọc' : p.maLoaiBH}"></small></td>
+                        <td><input type="number" name="fee" min="0" required th:readonly="${locked}" th:value="${p.phiHangThang}" th:attr="data-default=${defaults?.get(0)},aria-label=|Phí ${p.maLoaiBH}|"></td>
+                        <td><input type="number" name="percent" min="0" max="100" step=".01" required th:readonly="${locked}" th:value="${p.tyLeChiTra}" th:attr="data-default=${defaults?.get(1)},aria-label=|Tỷ lệ ${p.maLoaiBH}|"></td>
+                        <td><input type="number" name="cap" min="0" required th:readonly="${locked}" th:value="${p.mucToiDa}" th:attr="data-default=${defaults?.get(2)},aria-label=|Trần ${p.maLoaiBH}|"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <div class="buttons">
+            <button type="button" id="undo">Hủy thay đổi</button>
+            <button type="button" id="defaults">Khôi phục mặc định</button>
+            <button class="save" type="submit">Lưu cấu hình &amp; ghi nhật ký</button>
+        </div>
+        <template id="shift-row"><tr>
+            <td><input name="name" aria-label="Tên ca" maxlength="50" required><small></small></td>
+            <td><input name="start" aria-label="Bắt đầu" type="time" required></td>
+            <td><input name="end" aria-label="Kết thúc" type="time" required></td>
+            <td><button type="button" class="link caution">Xóa ca</button></td>
+        </tr></template>
+        <div hidden>
+            <span th:each="c : ${shifts}" th:attr="data-shift=${c.maCaTruc},data-name=${c.tenCaTruc},data-start=${c.gioBatDau},data-end=${c.gioKetThuc},data-order=${c.thuTu}"></span>
+            <span th:each="c : ${shiftDefaults}" th:attr="data-default-order=${cStat.count},data-name=${c[0]},data-start=${c[1]},data-end=${c[2]}"></span>
+        </div>
+    </form>
+</main>
+</body>
+</html>

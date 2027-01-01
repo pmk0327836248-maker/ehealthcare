@@ -20,22 +20,21 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (taiKhoanRepository.count() == 0) {
-            String mkMacDinh = passwordEncoder.encode("123456");
             taiKhoanRepository.saveAll(List.of(
                     TaiKhoanNhanVien.builder()
-                            .maNhanVien("NV001").tenDangNhap("admin").matKhauHash(mkMacDinh)
+                            .maNhanVien("NV001").tenDangNhap("admin").matKhauHash(passwordEncoder.encode("123456"))
                             .hoTen("Phạm Minh Khoa").vaiTro(AppConstants.ROLE_ADMIN)
                             .trangThai(AppConstants.TK_HOAT_DONG).build(),
                     TaiKhoanNhanVien.builder()
-                            .maNhanVien("NV002").tenDangNhap("bacsi1").matKhauHash(mkMacDinh)
+                            .maNhanVien("NV002").tenDangNhap("bacsi1").matKhauHash(passwordEncoder.encode("123456"))
                             .hoTen("BS. Chí Kò").vaiTro(AppConstants.ROLE_DOCTOR)
                             .trangThai(AppConstants.TK_HOAT_DONG).build(),
                     TaiKhoanNhanVien.builder()
-                            .maNhanVien("NV003").tenDangNhap("quaythuoc1").matKhauHash(mkMacDinh)
+                            .maNhanVien("NV003").tenDangNhap("quaythuoc1").matKhauHash(passwordEncoder.encode("123456"))
                             .hoTen("Chánh Kho").vaiTro(AppConstants.ROLE_PHARMACY)
                             .trangThai(AppConstants.TK_HOAT_DONG).build(),
                     TaiKhoanNhanVien.builder()
-                            .maNhanVien("NV004").tenDangNhap("khoatest").matKhauHash(mkMacDinh)
+                            .maNhanVien("NV004").tenDangNhap("khoatest").matKhauHash(passwordEncoder.encode("123456"))
                             .hoTen("Bệu Bé Bỏng").vaiTro(AppConstants.ROLE_DOCTOR)
                             .trangThai(AppConstants.TK_BI_KHOA).build()
             ));

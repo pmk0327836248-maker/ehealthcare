@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="status(url, code, active, stop, resume)" class="inline">
+    <form method="post" th:action="@{${url}}" data-save data-confirm="Đổi trạng thái bản ghi này?">
+        <input type="hidden" name="id" th:value="${code}">
+        <input type="hidden" name="active" th:value="${!active}">
+        <button class="link" th:classappend="${active} ? 'caution'" th:text="${active ? stop : resume}"></button>
+    </form>
+</div>
+<div th:fragment="dialogButtons" class="buttons wide">
+    <button type="button" data-close>Hủy</button>
+    <button class="save">Lưu thay đổi</button>
+</div>
+</body>
+</html>

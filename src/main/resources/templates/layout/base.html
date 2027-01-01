@@ -9,10 +9,15 @@
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
     <title th:text="${pageTitle != null ? pageTitle + ' - eHealthCare' : 'eHealthCare'}">eHealthCare</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link th:if="${showSidebar == true}" rel="stylesheet" th:href="@{/css/staff.css}">
 </head>
-<body>
+<body th:class="${showSidebar == true} ? 'staff'">
 
-<header class="app-header">
+<th:block th:if="${showSidebar == true}">
+    <header th:replace="~{layout/layout-staff :: header}"></header>
+</th:block>
+
+<header th:unless="${showSidebar == true}" class="app-header">
     <div class="brand-box">
         <span class="brand-logo">EHC</span>
         <span class="module-name" th:text="${moduleName != null ? moduleName : 'Hệ thống eHealthCare'}">Hệ thống eHealthCare</span>
@@ -29,23 +34,15 @@
 </header>
 
 <div class="app-body">
-    <aside class="app-sidebar" th:if="${showSidebar == true}">
-        <ul class="nav-list">
-            <li><a th:href="@{/admin/patients}" class="nav-link" th:classappend="${activeMenu == 'patients'} ? ' active'">1. Hồ sơ BN &amp; Thẻ BH</a></li>
-            <li><a th:href="@{/admin/doctors}" class="nav-link" th:classappend="${activeMenu == 'doctors'} ? ' active'">2. Bác sĩ &amp; Ca trực</a></li>
-            <li><a th:href="@{/admin/catalog}" class="nav-link" th:classappend="${activeMenu == 'catalog'} ? ' active'">3. Khoa &amp; Kho thuốc</a></li>
-            <li><a th:href="@{/admin/config}" class="nav-link" th:classappend="${activeMenu == 'config'} ? ' active'">4. Cấu hình Quy định</a></li>
-            <li><a th:href="@{/admin/statistics}" class="nav-link" th:classappend="${activeMenu == 'statistics'} ? ' active'">5. Thống kê Báo cáo</a></li>
-        </ul>
-        <div class="shift-card">
-            <strong>Trạng thái ca trực</strong><br>
-            <span th:text="${currentShiftLabel != null ? currentShiftLabel : 'Hệ thống hoạt động 24/7'}">Hệ thống hoạt động 24/7</span>
-        </div>
-    </aside>
+    <th:block th:if="${showSidebar == true}">
+        <aside th:replace="~{layout/layout-staff :: sidebar}"></aside>
+    </th:block>
 
-    <main class="app-content" layout:fragment="content">
-        <!-- Nội dung từng màn hình con sẽ hiển thị tại đây -->
-    </main>
+    <div class="app-content">
+        <main layout:fragment="content">
+            <!-- Nội dung từng màn hình con sẽ hiển thị tại đây -->
+        </main>
+    </div>
 </div>
 
 </body>

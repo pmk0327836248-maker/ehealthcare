@@ -35,7 +35,7 @@ public class SecurityConfig {
                         .requestMatchers("/kiosk/**", "/ws/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/clinic/**").hasRole("DOCTOR")
-                        .requestMatchers("/pharmacy/**").hasRole("PHARMACY")
+                        .requestMatchers("/pharmacy/**", "/quay-thuoc-thu-ngan/**").hasRole("PHARMACY")
                         .anyRequest().authenticated()
                 )
                 .csrf(csrf -> csrf

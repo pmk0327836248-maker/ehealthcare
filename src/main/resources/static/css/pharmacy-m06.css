@@ -1,0 +1,819 @@
+/* =============================================================================
+ * eHealthCare - Màn hình Quầy phát thuốc & Thu ngân (M06a / M06b - PKG04)
+ * Tuân thủ UI Style Guide Mục 3.4.1 & Thiết kế GUI Hình 3.37 / Hình 3.38
+ * ============================================================================= */
+
+:root {
+    --ehc-primary: #2563eb;
+    --ehc-primary-dark: #1d4ed8;
+    --ehc-primary-soft: #eff6ff;
+    --ehc-primary-border: #bfdbfe;
+
+    --ehc-success: #16a34a;
+    --ehc-success-dark: #15803d;
+    --ehc-success-soft: #dcfce7;
+    --ehc-success-border: #86efac;
+
+    --ehc-warning: #d97706;
+    --ehc-warning-soft: #fef3c7;
+    --ehc-warning-border: #fcd34d;
+
+    --ehc-danger: #dc2626;
+    --ehc-danger-soft: #fee2e2;
+    --ehc-danger-border: #fca5a5;
+
+    --ehc-neutral: #475569;
+    --ehc-neutral-soft: #f1f5f9;
+    --ehc-neutral-border: #cbd5e1;
+
+    --ehc-text: #0f172a;
+    --ehc-text-muted: #64748b;
+    --ehc-surface: #ffffff;
+    --ehc-bg: #f8fafc;
+    --ehc-radius: 10px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body.ehc-pharmacy-body {
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
+    font-size: 13.5px;
+    color: var(--ehc-text);
+    background-color: var(--ehc-bg);
+    min-width: 1000px;
+}
+
+.app-header {
+    background: var(--ehc-surface);
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+}
+
+.app-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ehc-logo-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    border: 2px solid #0f172a;
+    border-radius: 7px;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.app-header-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    color: var(--ehc-text);
+}
+
+.app-header-divider {
+    color: #94a3b8;
+    margin: 0 6px;
+}
+
+.app-header-staff {
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.btn-logout {
+    padding: 6px 16px;
+    border: 1.5px solid #334155;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-logout:hover {
+    background: var(--ehc-danger-soft);
+    border-color: var(--ehc-danger);
+    color: var(--ehc-danger);
+}
+
+.pharmacy-container {
+    max-width: 1320px;
+    margin: 18px auto 28px;
+    padding: 0 20px;
+}
+
+.search-panel {
+    background: var(--ehc-surface);
+    border: 1.5px solid #cbd5e1;
+    border-radius: var(--ehc-radius);
+    padding: 12px 16px;
+    margin-bottom: 14px;
+}
+
+.search-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.search-label {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ehc-text);
+    white-space: nowrap;
+}
+
+.search-input-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    color: #64748b;
+    font-size: 15px;
+    pointer-events: none;
+}
+
+.search-input {
+    width: 100%;
+    height: 40px;
+    padding: 8px 36px 8px 36px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ehc-text);
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-input::placeholder {
+    font-weight: 400;
+    color: #94a3b8;
+}
+
+.search-input:focus {
+    border-color: var(--ehc-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.search-clear-btn {
+    position: absolute;
+    right: 8px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+
+.search-clear-btn:hover {
+    color: var(--ehc-danger);
+    background: #f1f5f9;
+}
+
+.btn-search {
+    height: 40px;
+    padding: 0 22px;
+    border: 1.5px solid var(--ehc-primary);
+    border-radius: 7px;
+    background: var(--ehc-primary-soft);
+    color: var(--ehc-primary);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn-search:hover {
+    background: var(--ehc-primary);
+    color: #ffffff;
+}
+
+.lookup-strip {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.lookup-strip-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ehc-neutral);
+    margin-bottom: 6px;
+}
+
+.lookup-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lookup-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: var(--ehc-text);
+    text-decoration: none;
+    font-size: 12.5px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lookup-chip:hover {
+    border-color: var(--ehc-primary);
+    background: var(--ehc-primary-soft);
+}
+
+.lookup-chip.active {
+    border-color: var(--ehc-primary);
+    background: var(--ehc-primary-soft);
+    box-shadow: inset 0 0 0 1px var(--ehc-primary);
+}
+
+.lookup-chip-code {
+    font-weight: 800;
+    color: var(--ehc-primary);
+}
+
+.lookup-chip-tag {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.lookup-chip-tag.unpaid {
+    background: var(--ehc-danger-soft);
+    color: var(--ehc-danger);
+}
+
+.lookup-chip-tag.paid-waiting {
+    background: var(--ehc-success-soft);
+    color: var(--ehc-success);
+}
+
+.lookup-chip-tag.suspended {
+    background: var(--ehc-warning-soft);
+    color: var(--ehc-warning);
+}
+
+.lookup-chip-tag.done {
+    background: var(--ehc-neutral-soft);
+    color: var(--ehc-neutral);
+}
+
+.alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1.5px solid;
+}
+
+.alert-banner.alert-danger {
+    background: var(--ehc-danger-soft);
+    border-color: var(--ehc-danger-border);
+    color: #991b1b;
+}
+
+.alert-banner.alert-warning {
+    background: var(--ehc-warning-soft);
+    border-color: var(--ehc-warning-border);
+    color: #92400e;
+}
+
+.alert-banner.alert-info {
+    background: var(--ehc-primary-soft);
+    border-color: var(--ehc-primary-border);
+    color: #1e40af;
+}
+
+.m06-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+.m06-card {
+    background: var(--ehc-surface);
+    border: 1.5px solid #cbd5e1;
+    border-radius: var(--ehc-radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.m06-card-header {
+    padding: 13px 18px;
+    border-bottom: 1.5px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #ffffff;
+}
+
+.m06-card-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ehc-text);
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+}
+
+.m06-card-body {
+    padding: 16px 18px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.m06-card-footer {
+    padding: 14px 18px;
+    border-top: 1px solid #e2e8f0;
+    background: #fcfdff;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.25px;
+    border: 1.5px solid;
+    white-space: nowrap;
+}
+
+.status-pill.pill-danger {
+    background: var(--ehc-danger-soft);
+    border-color: var(--ehc-danger);
+    color: var(--ehc-danger);
+}
+
+.status-pill.pill-success {
+    background: var(--ehc-success-soft);
+    border-color: var(--ehc-success);
+    color: var(--ehc-success);
+}
+
+.status-pill.pill-warning {
+    background: var(--ehc-warning-soft);
+    border-color: var(--ehc-warning);
+    color: var(--ehc-warning);
+}
+
+.status-pill.pill-neutral {
+    background: var(--ehc-neutral-soft);
+    border-color: #94a3b8;
+    color: var(--ehc-neutral);
+}
+
+.status-pill.pill-primary {
+    background: var(--ehc-primary-soft);
+    border-color: var(--ehc-primary);
+    color: var(--ehc-primary);
+}
+
+.patient-summary-box {
+    background: var(--ehc-primary-soft);
+    border: 1.5px solid var(--ehc-primary-border);
+    border-radius: 8px;
+    padding: 13px 15px;
+    margin-bottom: 16px;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 4px 0;
+    font-size: 13.5px;
+}
+
+.summary-label {
+    color: #334155;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.summary-val {
+    font-weight: 700;
+    color: var(--ehc-text);
+    text-align: right;
+}
+
+.summary-val.val-diagnosis {
+    color: var(--ehc-danger);
+    font-weight: 800;
+}
+
+.summary-val.val-insurance {
+    color: var(--ehc-primary);
+    font-weight: 800;
+}
+
+.expired-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--ehc-danger-soft);
+    color: var(--ehc-danger);
+}
+
+.fee-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 16px;
+}
+
+.fee-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 2px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13.5px;
+}
+
+.fee-row:last-child {
+    border-bottom: none;
+}
+
+.fee-row-label {
+    color: #334155;
+}
+
+.fee-row-value {
+    font-weight: 700;
+    color: var(--ehc-text);
+    white-space: nowrap;
+}
+
+.fee-row.row-subtotal {
+    border-top: 1.5px solid #cbd5e1;
+    border-bottom: 1.5px solid #cbd5e1;
+    font-weight: 700;
+}
+
+.fee-row.row-insurance .fee-row-label,
+.fee-row.row-insurance .fee-row-value {
+    color: var(--ehc-success);
+    font-weight: 700;
+}
+
+.thuc-thu-box {
+    margin-top: auto;
+    border: 2px solid #334155;
+    border-radius: 9px;
+    padding: 14px 16px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.thuc-thu-box.is-paid {
+    border-color: var(--ehc-success);
+    background: #f0fdf4;
+}
+
+.thuc-thu-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.thuc-thu-meta {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ehc-success);
+}
+
+.thuc-thu-amount {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--ehc-danger);
+    white-space: nowrap;
+}
+
+.drug-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.drug-item-card {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: #ffffff;
+}
+
+.drug-item-card.stock-deficit {
+    border-color: var(--ehc-danger-border);
+    background: #fffafa;
+}
+
+.drug-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+
+.drug-name {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.drug-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.drug-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid;
+    white-space: nowrap;
+}
+
+.drug-badge.badge-qty {
+    background: var(--ehc-primary-soft);
+    border-color: var(--ehc-primary-border);
+    color: var(--ehc-primary);
+}
+
+.drug-badge.badge-stock-ok {
+    background: var(--ehc-success-soft);
+    border-color: var(--ehc-success-border);
+    color: var(--ehc-success);
+}
+
+.drug-badge.badge-stock-low {
+    background: var(--ehc-warning-soft);
+    border-color: var(--ehc-warning-border);
+    color: var(--ehc-warning);
+}
+
+.drug-badge.badge-stock-out {
+    background: var(--ehc-danger-soft);
+    border-color: var(--ehc-danger-border);
+    color: var(--ehc-danger);
+}
+
+.drug-dosage {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 6px;
+}
+
+.drug-timing {
+    color: var(--ehc-warning);
+    font-weight: 800;
+}
+
+.drug-price {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ehc-primary);
+}
+
+.drug-price.price-missing {
+    color: var(--ehc-danger);
+}
+
+.drug-subtotal-strip {
+    background: var(--ehc-neutral-soft);
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ehc-text);
+    margin-bottom: 12px;
+}
+
+.br19-suspended-box {
+    background: var(--ehc-warning-soft);
+    border: 1.5px solid var(--ehc-warning);
+    border-radius: 8px;
+    padding: 11px 14px;
+    margin-bottom: 12px;
+    color: #92400e;
+    font-size: 13px;
+}
+
+.dispensed-info-box {
+    background: var(--ehc-success-soft);
+    border: 1.5px solid var(--ehc-success-border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    margin-bottom: 12px;
+    color: #166534;
+    font-size: 13px;
+}
+
+.rule-note-box {
+    margin-top: auto;
+    border: 1px dashed #94a3b8;
+    border-radius: 7px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: background 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    text-decoration: none;
+}
+
+.action-btn-full {
+    width: 100%;
+}
+
+.action-btn-primary {
+    background: var(--ehc-primary-soft);
+    border-color: var(--ehc-primary);
+    color: var(--ehc-primary);
+}
+
+.action-btn-primary:hover:not(:disabled) {
+    background: var(--ehc-primary);
+    color: #ffffff;
+}
+
+.action-btn-success {
+    background: var(--ehc-success);
+    border-color: var(--ehc-success-dark);
+    color: #ffffff;
+}
+
+.action-btn-success:hover:not(:disabled) {
+    background: var(--ehc-success-dark);
+}
+
+.action-btn-warning {
+    background: var(--ehc-warning-soft);
+    border-color: var(--ehc-warning);
+    color: #b45309;
+}
+
+.action-btn-warning:hover:not(:disabled) {
+    background: var(--ehc-warning);
+    color: #ffffff;
+}
+
+.action-btn-neutral {
+    background: #ffffff;
+    border-color: #64748b;
+    color: #1e293b;
+}
+
+.action-btn-neutral:hover:not(:disabled) {
+    background: var(--ehc-neutral-soft);
+}
+
+.action-btn:disabled,
+.action-btn.is-locked {
+    background: var(--ehc-neutral-soft);
+    border-color: #cbd5e1;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.dispense-actions-row {
+    display: flex;
+    gap: 10px;
+}
+
+.dispense-actions-row .btn-dispense-main {
+    flex: 1.35;
+}
+
+.dispense-actions-row .btn-report-abnormal {
+    flex: 0.9;
+}
+
+.empty-placeholder {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+    color: var(--ehc-text-muted);
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.empty-placeholder-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+    opacity: 0.75;
+}
+
+.empty-placeholder-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.empty-placeholder-desc {
+    font-size: 12.5px;
+    max-width: 340px;
+    line-height: 1.5;
+}
+
+.stage-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    max-width: 420px;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+    z-index: 200;
+    display: none;
+}
+
+.stage-toast.visible {
+    display: block;
+}

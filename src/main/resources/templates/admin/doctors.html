@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/layout-staff}">
+<head><script defer th:src="@{/js/admin.js}"></script></head>
+<body>
+<main class="admin" layout:fragment="content">
+    <h1>Bác sĩ và lịch trực</h1>
+    <div role="status" hidden class="notice"></div>
+    <section class="panel">
+        <div class="toolbar"><h2>Danh sách bác sĩ</h2>
+            <input type="search" placeholder="Tìm tên hoặc mã" aria-label="Tìm bác sĩ" data-search>
+            <select data-filter="specialty" aria-label="Lọc theo chuyên khoa">
+                <option value="">Tất cả khoa</option>
+                <option th:each="k : ${filters}" th:value="${k.maChuyenKhoa}" th:text="${k.tenChuyenKhoa}"></option>
+            </select>
+            <select data-filter="working" aria-label="Lọc theo trạng thái">
+                <option value="">Tất cả trạng thái</option><option value="true">Đang làm việc</option><option value="false">Tạm nghỉ</option>
+            </select>
+            <button class="primary" data-open="doctor" data-title="Thêm bác sĩ">+ Thêm bác sĩ</button>
+        </div>
+        <div class="scroll">
+            <table>
+                <thead><tr><th>Bác sĩ</th><th>Chuyên khoa</th><th>Phòng</th><th>Điện thoại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                <tr th:each="b : ${doctors}" th:with="active=${b.trangThai == 'Đang làm việc'}" data-row
+                    th:attr="data-specialty=${b.chuyenKhoa.maChuyenKhoa},data-working=${active.toString()},data-text=|${b.maBacSi} ${b.hoTen}|">
+                    <td><strong th:text="${b.hoTen}"></strong><small th:text="|${b.maBacSi} · ${b.trinhDo}|"></small></td>
+                    <td th:text="${b.chuyenKhoa.tenChuyenKhoa}"></td><td th:text="${b.phongMacDinh}"></td><td th:text="${b.soDienThoai}"></td>
+                    <td><span class="badge" th:classappend="${!active} ? 'off'" th:text="${b.trangThai}"></span></td>
+                    <td><button class="link" data-open="doctor" data-title="Sửa bác sĩ"
+                        th:attr="data-id=${b.maBacSi},data-name=${b.hoTen},data-degree=${b.trinhDo},data-specialty=${b.chuyenKhoa.maChuyenKhoa},data-room=${b.phongMacDinh},data-phone=${b.soDienThoai},data-email=${b.emailNoiBo},data-notes=${b.ghiChuChuyenMon},data-working=${active.toString()}">Sửa</button>
+                        <div th:replace="~{admin/controls :: status('/admin/doctors/status',${b.maBacSi},${active},'Tạm nghỉ','Mở lại')}"></div></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="empty" hidden data-empty>Không có kết quả phù hợp.</p>
+    </section>
+    <section class="panel">
+        <div class="toolbar">
+            <h2>Lịch trực theo phòng</h2>
+            <form method="get" th:action="@{/admin/doctors}" class="inline">
+                <input type="date" name="day" aria-label="Ngày trực" th:value="${day}" required>
+                <button>Xem lịch</button>
+            </form>
+            <button class="primary" data-open="duty" data-title="Phân công ca trực">+ Phân ca trực</button>
+        </div>
+        <div class="scroll">
+            <table class="duties">
+                <thead><tr><th>Ca trực</th><th th:each="room : ${rooms}" th:text="|Phòng ${room}|"></th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${rows}" th:with="active=${c.trangThai == 'Đang áp dụng'},entries=${grid.get(c.maCaTruc)}">
+                    <td><strong th:text="${c.tenCaTruc}"></strong>
+                        <small th:text="|${c.gioBatDau} – ${c.gioKetThuc}${c.gioKetThuc.isBefore(c.gioBatDau) ? ' (+1)' : ''}|"></small>
+                        <small th:unless="${active}">Lịch sử</small></td>
+                    <td th:each="room : ${rooms}" th:with="duty=${entries == null ? null : entries.get(room)}">
+                        <div th:if="${duty != null}" th:with="b=${duty.bacSi}">
+                            <span th:text="${b.hoTen}"></span>
+                            <button th:if="${active}" class="link" data-open="duty" data-title="Đổi lịch trực"
+                                th:attr="data-id=${duty.maLichTruc},data-day=${day},data-shift=${c.maCaTruc},data-doctor=${b.maBacSi},data-room=${room}">Đổi ca</button>
+                            <small th:text="|${b.maBacSi} · ${b.chuyenKhoa.tenChuyenKhoa}|"></small>
+                        </div>
+                        <button th:if="${duty == null and active}" class="link open-slot" data-open="duty" data-title="Phân công ca trực"
+                            th:attr="data-day=${day},data-shift=${c.maCaTruc},data-room=${room}">+ Trống</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <dialog id="duty" aria-labelledby="duty-title">
+        <form method="post" th:action="@{/admin/doctors/duties}" class="edit" data-save>
+            <div class="wide buttons title"><h2 id="duty-title"></h2><button type="button" aria-label="Đóng" data-close>×</button></div>
+            <input name="id" type="hidden">
+            <label>Ngày trực *<input name="day" type="date" required th:value="${day}"></label>
+            <label>Ca trực *<select name="shift" required>
+                <option value="">Chọn ca</option>
+                <option th:each="c : ${shifts}" th:value="${c.maCaTruc}" th:text="|${c.tenCaTruc} (${c.gioBatDau} – ${c.gioKetThuc})|"></option>
+            </select></label>
+            <label>Bác sĩ *<select name="doctor" required>
+                <option value="">Chọn bác sĩ</option>
+                <option th:each="b : ${doctors}" th:if="${b.trangThai == 'Đang làm việc' and b.chuyenKhoa.trangThai == 'Đang sử dụng'}"
+                        th:value="${b.maBacSi}" th:attr="data-room=${b.phongMacDinh}" th:text="|${b.hoTen} · ${b.maBacSi}|"></option>
+            </select></label>
+            <label>Phòng khám *<input name="room" maxlength="15" pattern="[A-Z0-9_.\-]+" required></label>
+            <div th:replace="~{admin/controls :: dialogButtons}"></div>
+        </form>
+    </dialog>
+    <dialog id="doctor" aria-labelledby="doctor-title">
+        <form method="post" th:action="@{/admin/doctors/save}" class="edit" data-save>
+            <div class="wide buttons title"><h2 id="doctor-title"></h2><button type="button" aria-label="Đóng" data-close>×</button></div>
+            <input type="hidden" name="create">
+            <label>Mã bác sĩ *<input name="id" maxlength="15" pattern="[A-Z0-9_\-]+" required></label>
+            <label>Họ và tên *<input name="name" maxlength="100" required></label>
+            <label>Trình độ *<input name="degree" maxlength="50" required></label>
+            <label>Chuyên khoa *<select name="specialty" required>
+                <option value="">Chọn chuyên khoa</option>
+                <option th:each="k : ${specialties}" th:value="${k.maChuyenKhoa}" th:text="${k.tenChuyenKhoa}"></option>
+            </select></label>
+            <label>Phòng mặc định *<input name="room" maxlength="15" pattern="[A-Z0-9_.\-]+" required></label>
+            <label>Số điện thoại *<input type="tel" name="phone" maxlength="10" pattern="0[0-9]{9}" placeholder="10 chữ số" required></label>
+            <label>Email nội bộ<input type="email" name="email" maxlength="100"></label>
+            <label>Trạng thái<select name="working" required><option value="true">Đang làm việc</option><option value="false">Tạm nghỉ</option></select></label>
+            <label class="wide">Ghi chú chuyên môn<textarea name="notes" maxlength="255"></textarea></label>
+            <div th:replace="~{admin/controls :: dialogButtons}"></div>
+        </form>
+    </dialog>
+</main>
+</body>
+</html>
