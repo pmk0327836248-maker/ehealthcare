@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}" />
+    <title th:text="${phieu != null and phieu.daThanhToan}
+            ? 'eHealthCare — Quầy phát thuốc & Thu ngân (M06b - Đã thanh toán)'
+            : 'eHealthCare — Quầy phát thuốc & Thu ngân (M06a - Tra cứu & Thu ngân)'">
+        eHealthCare — Quầy phát thuốc &amp; Thu ngân (M06a/b)
+    </title>
+    <link rel="stylesheet" th:href="@{/css/pharmacy-m06.css}" />
+    <link rel="stylesheet" th:href="@{/css/style-print.css}" />
+</head>
+<body class="ehc-pharmacy-body">
+
+<!-- Header chung máy trạm nội bộ (UI Style Guide 3.4.1.1) -->
+<header class="app-header no-print">
+    <div class="app-header-left">
+        <span class="ehc-logo-pill">EHC</span>
+        <div class="app-header-title">
+            QUẦY PHÁT THUỐC &amp; THU NGÂN
+            <span class="app-header-divider">|</span>
+            <span class="app-header-staff">NV: <span th:text="${tenNhanVien}">Lê Thị Mai</span></span>
+        </div>
+    </div>
+    <form th:action="@{/logout}" method="post">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <button type="submit" class="btn-logout">Đăng xuất</button>
+    </form>
+</header>
+
+<main class="pharmacy-container">
+
+    <!-- Thanh tra cứu phiếu khám đa tiêu chí (UC13 - FR30 & Alt 1a) -->
+    <section class="search-panel no-print" aria-label="Tra cứu phiếu khám bệnh">
+        <form id="uc13SearchForm" class="search-form" th:action="@{/pharmacy}" method="get">
+            <label for="uc13SearchInput" class="search-label">TRA CỨU PHIẾU KHÁM (UC13):</label>
+            <div class="search-input-wrap">
+                <span class="search-icon" aria-hidden="true">&#128269;</span>
+                <input id="uc13SearchInput"
+                       name="tuKhoa"
+                       type="text"
+                       class="search-input"
+                       th:value="${ketQua != null ? ketQua.tuKhoa : ''}"
+                       placeholder="Nhập mã phiếu / Quét thẻ BH / Họ tên / SĐT... (Phím tắt F2)"
+                       autocomplete="off"
+                       autofocus />
+                <button type="button" id="uc13ClearBtn" class="search-clear-btn" title="Xóa từ khóa">&times;</button>
+            </div>
+            <button type="submit" class="btn-search">Tìm kiếm</button>
+        </form>
+
+        <!-- Dải chọn khi có nhiều phiếu khám trùng từ khóa (tìm theo Họ tên / SĐT / Mã thẻ BH) -->
+        <div class="lookup-strip"
+             th:if="${ketQua != null and ketQua.danhSachKetQua != null and #lists.size(ketQua.danhSachKetQua) > 1}">
+            <div class="lookup-strip-title">
+                Tìm thấy <strong th:text="${#lists.size(ketQua.danhSachKetQua)}">0</strong> phiếu khám — chọn phiếu cần xử lý:
+            </div>
+            <div class="lookup-chips">
+                <a th:each="item : ${ketQua.danhSachKetQua}"
+                   class="lookup-chip"
+                   th:classappend="${phieu != null and phieu.maPhieuKham == item.maPhieuKham} ? ' active' : ''"
+                   th:href="@{/pharmacy(tuKhoa=${ketQua.tuKhoa}, maPhieuKham=${item.maPhieuKham})}">
+                    <span class="lookup-chip-code" th:text="${item.maPhieuKham}">PK-20261130-018</span>
+                    <span th:text="${item.hoTenBenhNhan}">Nguyễn Văn A</span>
+                    <span style="color:#64748b;" th:text="${item.ngayGioKhamText}">30/11/2026 08:35</span>
+                    <span class="lookup-chip-tag"
+                          th:classappend="${item.trangThaiDon == 'Tạm dừng xác nhận'} ? ' suspended'
+                                : (${!item.daThanhToan} ? ' unpaid'
+                                : (${item.trangThaiDon == 'Chờ phát thuốc'} ? ' paid-waiting' : ' done'))"
+                          th:text="${item.trangThaiDon == 'Tạm dừng xác nhận'} ? 'Tạm dừng BR19'
+                                : (${!item.daThanhToan} ? 'Chưa TT'
+                                : (${item.trangThaiDon == 'Chờ phát thuốc'} ? 'Chờ phát' : 'Hoàn tất'))">
+                        Chưa TT
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Chọn nhanh phiếu đang chờ xử lý khi vừa mở màn hình -->
+        <div class="lookup-strip"
+             th:if="${(ketQua == null or !ketQua.daTimKiem) and dsChoXuLy != null and !#lists.isEmpty(dsChoXuLy)}">
+            <div class="lookup-strip-title">Phiếu khám gần nhất đang chờ tại quầy:</div>
+            <div class="lookup-chips">
+                <a th:each="item : ${dsChoXuLy}"
+                   class="lookup-chip"
+                   th:href="@{/pharmacy(maPhieuKham=${item.maPhieuKham})}">
+                    <span class="lookup-chip-code" th:text="${item.maPhieuKham}">PK-20261130-018</span>
+                    <span th:text="${item.hoTenBenhNhan}">Nguyễn Văn A</span>
+                    <span class="lookup-chip-tag"
+                          th:classappend="${item.trangThaiDon == 'Tạm dừng xác nhận'} ? ' suspended'
+                                : (${!item.daThanhToan} ? ' unpaid' : ' paid-waiting')"
+                          th:text="${item.trangThaiDon == 'Tạm dừng xác nhận'} ? 'Tạm dừng BR19'
+                                : (${!item.daThanhToan} ? 'Chưa TT' : 'Chờ phát thuốc')">
+                        Chưa TT
+                    </span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cảnh báo không tìm thấy phiếu (UC13-2a) -->
+    <div class="alert-banner alert-danger no-print"
+         th:if="${ketQua != null and ketQua.daTimKiem and !ketQua.timThay}">
+        <span aria-hidden="true">&#9888;</span>
+        <span th:text="${ketQua.thongBaoLoi}">Không tìm thấy phiếu khám.</span>
+    </div>
+
+    <!-- Cảnh báo nghiệp vụ trên phiếu đang chọn (UC13-2a / UC14-1b / BR19 / UC15-3a) -->
+    <div class="alert-banner no-print"
+         th:if="${phieu != null and phieu.canhBaoTrangThai != null and !#strings.isEmpty(phieu.canhBaoTrangThai)}"
+         th:classappend="${phieu.chiPhi.thieuDonGia or phieu.thieuTonKhoBatKy} ? ' alert-danger'
+                : (${phieu.tamDungBatThuong} ? ' alert-warning' : ' alert-info')">
+        <span aria-hidden="true">&#9888;</span>
+        <span th:text="${phieu.canhBaoTrangThai}">Cảnh báo trạng thái phiếu khám.</span>
+    </div>
+
+    <!-- Khung 2 cột song song M06a / M06b (Hình 3.37 & Hình 3.38) -->
+    <section class="m06-grid" aria-label="Bố cục 2 cột Thu ngân và Cấp phát thuốc">
+
+        <!-- KHỐI 1: THANH TOÁN VIỆN PHÍ (UC14) -->
+        <article class="m06-card" id="khoi1ThanhToan">
+            <div class="m06-card-header">
+                <h2 class="m06-card-title">KHỐI 1: THANH TOÁN VIỆN PHÍ (UC14)</h2>
+
+                <span th:if="${phieu == null}" class="status-pill pill-neutral">CHỜ TRA CỨU</span>
+                <span th:if="${phieu != null and !phieu.daThanhToan}" class="status-pill pill-danger">
+                    CHƯA THANH TOÁN
+                </span>
+                <span th:if="${phieu != null and phieu.daThanhToan}" class="status-pill pill-success">
+                    &#10003; ĐÃ THANH TOÁN
+                </span>
+            </div>
+
+            <div class="m06-card-body">
+                <div class="empty-placeholder" th:if="${phieu == null}">
+                    <div class="empty-placeholder-icon">&#129534;</div>
+                    <div class="empty-placeholder-title">Chưa chọn phiếu khám</div>
+                    <div class="empty-placeholder-desc">
+                        Nhập <strong>Mã phiếu khám</strong>, quét <strong>Mã thẻ bảo hiểm từ</strong>,
+                        hoặc nhập <strong>Họ tên / SĐT</strong> ở thanh trên để tra cứu viện phí và đơn thuốc (UC13).
+                    </div>
+                </div>
+
+                <th:block th:if="${phieu != null}">
+                    <div class="patient-summary-box">
+                        <div class="summary-row">
+                            <span class="summary-label">Bệnh nhân:</span>
+                            <span class="summary-val">
+                                <span th:text="${phieu.benhNhanVaMaTheText}">Nguyễn Văn A (BH-2026-00412)</span>
+                                <span class="expired-badge" th:if="${phieu.theHetHan}">Thẻ hết hạn</span>
+                            </span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-label">Mã phiếu khám:</span>
+                            <span class="summary-val" th:text="${phieu.maPhieuVaKhoaText}">PK-20261130-018 (Nội tổng quát)</span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-label">Bác sĩ / Giờ khám:</span>
+                            <span class="summary-val">
+                                <span th:text="${phieu.tenBacSi}">ThS. BS Lê Thị Hương</span>
+                                &bull;
+                                <span th:text="${phieu.ngayGioKhamText}">08:35 – 30/11/2026</span>
+                            </span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-label">Chẩn đoán:</span>
+                            <span class="summary-val val-diagnosis" th:text="${phieu.chanDoan}">Viêm họng cấp</span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-label">Hình thức BH:</span>
+                            <span class="summary-val val-insurance" th:text="${phieu.chiPhi.moTaHinhThucBH}">
+                                Bảo hiểm Loại 2 (80%, tối đa 1.000.000đ)
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="fee-breakdown">
+                        <div class="fee-row">
+                            <span class="fee-row-label">
+                                Tiền khám chuyên khoa (<span th:text="${phieu.tenChuyenKhoa}">Nội tổng quát</span>):
+                            </span>
+                            <span class="fee-row-value" th:text="${phieu.chiPhi.tienKhamText}">150.000 VNĐ</span>
+                        </div>
+                        <div class="fee-row">
+                            <span class="fee-row-label">Tổng tiền thuốc theo đơn:</span>
+                            <span class="fee-row-value" th:text="${phieu.chiPhi.tienThuocText}">250.000 VNĐ</span>
+                        </div>
+                        <div class="fee-row row-subtotal">
+                            <span class="fee-row-label">Tổng chi phí trước BH (T):</span>
+                            <span class="fee-row-value" th:text="${phieu.chiPhi.tongChiPhiText}">400.000 VNĐ</span>
+                        </div>
+                        <div class="fee-row row-insurance">
+                            <span class="fee-row-label" th:text="${phieu.chiPhi.congThucBHLabel}">
+                                BH chi trả (B = min(80%×T, 1.000.000, T)):
+                            </span>
+                            <span class="fee-row-value" th:text="${phieu.chiPhi.tienBHChiTraText}">-320.000 VNĐ</span>
+                        </div>
+                    </div>
+
+                    <div class="thuc-thu-box" th:classappend="${phieu.daThanhToan} ? ' is-paid' : ''">
+                        <div>
+                            <div class="thuc-thu-title">THỰC THU (T - B):</div>
+                            <div class="thuc-thu-meta" th:if="${phieu.daThanhToan}">
+                                <span th:text="${phieu.chiPhi.ngayThanhToanText}">Đã thu lúc 08:42 – 30/11/2026</span>
+                                <span th:if="${phieu.chiPhi.maHoaDon != null}">
+                                    &bull; HĐ: <strong th:text="${phieu.chiPhi.maHoaDon}">HD-20261130-018</strong>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="thuc-thu-amount" th:text="${phieu.chiPhi.tienBNThucThuText}">80.000 VNĐ</div>
+                    </div>
+                </th:block>
+            </div>
+
+            <div class="m06-card-footer no-print">
+                <button th:if="${phieu == null}"
+                        type="button"
+                        class="action-btn action-btn-full is-locked"
+                        disabled>
+                    Xác nhận thanh toán &amp; In hóa đơn (BM5)
+                </button>
+
+                <button th:if="${phieu != null and !phieu.daThanhToan}"
+                        type="button"
+                        class="action-btn action-btn-primary action-btn-full"
+                        th:disabled="${!phieu.choPhepThanhToan}"
+                        data-stage-notice="Chức năng xác nhận thu tiền & lưu HoaDon (UC14) sẽ được kích hoạt ở Giai đoạn 2.">
+                    Xác nhận thanh toán &amp; In hóa đơn (BM5)
+                </button>
+
+                <button th:if="${phieu != null and phieu.daThanhToan}"
+                        type="button"
+                        class="action-btn action-btn-neutral action-btn-full"
+                        data-stage-notice="Modal xem trước & in lại Hóa đơn BM5 (M07) sẽ được hoàn thiện ở Giai đoạn 3.">
+                    &#128424; In lại hóa đơn (BM5)
+                </button>
+            </div>
+        </article>
+
+        <!-- KHỐI 2: CẤP PHÁT THUỐC (UC15) -->
+        <article class="m06-card" id="khoi2PhatThuoc">
+            <div class="m06-card-header">
+                <h2 class="m06-card-title">KHỐI 2: CẤP PHÁT THUỐC (UC15)</h2>
+
+                <span th:if="${phieu == null}" class="status-pill pill-neutral">
+                    &#128274; ĐANG KHÓA (BR10)
+                </span>
+                <span th:if="${phieu != null and !phieu.coDonThuoc}" class="status-pill pill-neutral">
+                    KHÔNG CÓ ĐƠN THUỐC
+                </span>
+                <span th:if="${phieu != null and phieu.coDonThuoc and phieu.tamDungBatThuong}" class="status-pill pill-warning">
+                    &#9888; TẠM DỪNG XÁC NHẬN (BR19)
+                </span>
+                <span th:if="${phieu != null and phieu.coDonThuoc and !phieu.tamDungBatThuong and phieu.daHoanTat}"
+                      class="status-pill pill-success">
+                    &#10003; ĐÃ PHÁT THUỐC
+                </span>
+                <span th:if="${phieu != null and phieu.coDonThuoc and !phieu.tamDungBatThuong and !phieu.daHoanTat and phieu.choPhepPhatThuoc}"
+                      class="status-pill pill-success">
+                    &#10003; ĐÃ MỞ KHÓA – SẴN SÀNG PHÁT
+                </span>
+                <span th:if="${phieu != null and phieu.coDonThuoc and !phieu.tamDungBatThuong and !phieu.daHoanTat and !phieu.choPhepPhatThuoc}"
+                      class="status-pill pill-neutral">
+                    &#128274; ĐANG KHÓA (BR10)
+                </span>
+            </div>
+
+            <div class="m06-card-body">
+                <div class="empty-placeholder" th:if="${phieu == null}">
+                    <div class="empty-placeholder-icon">&#128138;</div>
+                    <div class="empty-placeholder-title">Chi tiết đơn thuốc &amp; Tồn kho</div>
+                    <div class="empty-placeholder-desc">
+                        Sau khi tra cứu phiếu khám, danh sách thuốc kèm liều dùng 4 buổi (BR09),
+                        đơn giá đóng băng và số lượng tồn kho hiện tại sẽ hiển thị tại đây.
+                    </div>
+                </div>
+
+                <th:block th:if="${phieu != null}">
+                    <div class="br19-suspended-box" th:if="${phieu.tamDungBatThuong}">
+                        <strong>&#9888; Đơn thuốc đang tạm dừng cấp phát (BR19):</strong>
+                        <span th:text="${phieu.lyDoBatThuong != null ? phieu.lyDoBatThuong : 'Chờ bác sĩ lập đơn xác nhận lại.'}">
+                            Lý do bất thường
+                        </span>
+                    </div>
+
+                    <div class="dispensed-info-box" th:if="${phieu.daHoanTat and phieu.coDonThuoc}">
+                        <strong>&#10003; Đã bàn giao thuốc &amp; trừ tồn kho (BR18).</strong>
+                        <span th:if="${phieu.tenNhanVienPhatThuoc != null}">
+                            NV phát: <strong th:text="${phieu.tenNhanVienPhatThuoc}">Lê Thị Mai</strong>
+                        </span>
+                        <span th:if="${phieu.thoiGianPhatThuoc != null}">
+                            lúc <strong th:text="${phieu.thoiGianPhatThuocText}">08:45 – 30/11/2026</strong>
+                        </span>
+                    </div>
+
+                    <div class="empty-placeholder" th:if="${!phieu.coDonThuoc}" style="margin-bottom: 14px;">
+                        <div class="empty-placeholder-icon">&#128196;</div>
+                        <div class="empty-placeholder-title">Phiếu khám không kê đơn thuốc</div>
+                        <div class="empty-placeholder-desc">
+                            Bác sĩ lập phiếu ở trạng thái <strong>Không có đơn</strong>.
+                            Nhân viên chỉ cần thu tiền khám chuyên khoa ở Khối 1 và xuất hóa đơn BM5.
+                        </div>
+                    </div>
+
+                    <div class="drug-list" th:if="${phieu.coDonThuoc}">
+                        <div th:each="thuoc : ${phieu.danhSachThuoc}"
+                             class="drug-item-card"
+                             th:classappend="${!thuoc.duTonKho} ? ' stock-deficit' : ''">
+                            <div class="drug-item-top">
+                                <div class="drug-name">
+                                    <span th:text="${thuoc.stt}">1</span>.
+                                    <span th:text="${thuoc.tenThuoc}">Paracetamol 500mg</span>
+                                </div>
+                                <div class="drug-badges">
+                                    <span class="drug-badge badge-qty">
+                                        SL: <span th:text="${thuoc.tongSoLuong}">10</span>
+                                        <span th:text="${thuoc.donViTinhThuong}">viên</span>
+                                    </span>
+
+                                    <span class="drug-badge"
+                                          th:classappend="${thuoc.trangThaiTonKho == 'HET_HANG' or thuoc.trangThaiTonKho == 'THIEU_KHO'} ? ' badge-stock-out'
+                                                : (${thuoc.trangThaiTonKho == 'SAP_HET'} ? ' badge-stock-low' : ' badge-stock-ok')">
+                                        Tồn kho: <span th:text="${thuoc.soLuongTon}">420</span>
+                                        <th:block th:if="${thuoc.trangThaiTonKho == 'HET_HANG'}"> (Hết hàng)</th:block>
+                                        <th:block th:if="${thuoc.trangThaiTonKho == 'THIEU_KHO'}"> (Thiếu kho)</th:block>
+                                        <th:block th:if="${thuoc.trangThaiTonKho == 'SAP_HET'}"> (Sắp hết)</th:block>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="drug-dosage">
+                                Liều: <span th:text="${thuoc.moTaLieuDung}">Sáng 1 — Trưa 0 — Chiều 1 — Tối 0</span>
+                                <span style="color:#94a3b8; margin: 0 5px;">|</span>
+                                <span class="drug-timing" th:text="${thuoc.thoiDiemUongHienThi}">Uống SAU KHI ĂN</span>
+                            </div>
+
+                            <div class="drug-price" th:classappend="${thuoc.thieuDonGia} ? ' price-missing' : ''">
+                                <th:block th:if="${!thuoc.thieuDonGia}">
+                                    Đơn giá: <span th:text="${thuoc.donGiaText}">4.000đ</span>
+                                    &times; <span th:text="${thuoc.tongSoLuong}">10</span>
+                                    <span th:text="${thuoc.donViTinhThuong}">viên</span>
+                                    = <span th:text="${thuoc.thanhTienText}">40.000 VNĐ</span>
+                                </th:block>
+                                <th:block th:if="${thuoc.thieuDonGia}">
+                                    &#9888; Thiếu đơn giá thuốc tại thời điểm kê (UC14-1b)
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="drug-subtotal-strip"
+                         th:if="${phieu.coDonThuoc and phieu.bieuThucTongTienThuoc != null}">
+                        Tổng tiền thuốc (NFR05): <span th:text="${phieu.bieuThucTongTienThuoc}">40.000 + 210.000 = 250.000 VNĐ</span>
+                    </div>
+
+                    <div class="rule-note-box">
+                        <strong>BR10:</strong> Thu tiền trước – Phát thuốc sau.
+                        <strong>BR19:</strong> Không tự ý sửa đơn; báo bác sĩ lập đơn xác nhận lại nếu phát hiện bất thường.
+                    </div>
+                </th:block>
+            </div>
+
+            <div class="m06-card-footer no-print">
+                <div class="dispense-actions-row">
+                    <button th:if="${phieu != null and phieu.coDonThuoc and phieu.choPhepPhatThuoc}"
+                            type="button"
+                            class="action-btn action-btn-success btn-dispense-main"
+                            th:disabled="${phieu.thieuTonKhoBatKy}"
+                            data-stage-notice="Chức năng xác nhận phát thuốc & trừ tồn kho nguyên tử (UC15 / BR18) sẽ được kích hoạt ở Giai đoạn 2.">
+                        &#10003; Xác nhận đã phát thuốc &amp; Trừ kho (UC15)
+                    </button>
+
+                    <button th:if="${phieu == null or !phieu.coDonThuoc or !phieu.choPhepPhatThuoc}"
+                            type="button"
+                            class="action-btn btn-dispense-main is-locked"
+                            disabled>
+                        <span th:text="${phieu != null and phieu.daHoanTat and phieu.coDonThuoc} ? '✓ Đã phát thuốc'
+                                : (${phieu != null and !phieu.coDonThuoc} ? 'Không có đơn thuốc'
+                                : (${phieu != null and phieu.tamDungBatThuong} ? '🔒 Tạm dừng xác nhận (BR19)'
+                                : '🔒 Xác nhận đã phát thuốc (Đang khóa)'))">
+                            &#128274; Xác nhận đã phát thuốc (Đang khóa)
+                        </span>
+                    </button>
+
+                    <button type="button"
+                            class="action-btn action-btn-warning btn-report-abnormal"
+                            th:disabled="${phieu == null or !phieu.coDonThuoc or phieu.daHoanTat or phieu.tamDungBatThuong}"
+                            data-stage-notice="Chức năng báo đơn bất thường & chuyển 'Tạm dừng xác nhận' (BR19) sẽ được hoàn thiện ở Giai đoạn 3.">
+                        &#9888; Báo đơn bất thường (BR19)
+                    </button>
+                </div>
+            </div>
+        </article>
+
+    </section>
+</main>
+
+<div id="pharmacyToast" class="stage-toast no-print" role="status" aria-live="polite"></div>
+
+<script th:src="@{/js/pharmacy-m06.js}"></script>
+</body>
+</html>

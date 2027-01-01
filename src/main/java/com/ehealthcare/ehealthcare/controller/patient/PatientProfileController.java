@@ -165,7 +165,7 @@ public class PatientProfileController {
     private PatientCardFormDto createDefaultPatientForm() {
         PatientCardFormDto form = new PatientCardFormDto();
         form.setGioiTinh("Nam");
-        form.setMaLoaiBH("BH1");
+        form.setMaLoaiBH("L1");
         form.setNgayCap(LocalDate.now());
         form.setNgayHetHan(LocalDate.now().plusYears(1));
         form.setTrangThaiThe(AppConstants.THE_DANG_HIEU_LUC);

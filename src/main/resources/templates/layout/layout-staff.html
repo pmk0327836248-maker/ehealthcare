@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <title th:text="${pageTitle + ' · eHealthCare'}">eHealthCare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/staff.css}">
+</head>
+<body class="staff">
+<header class="app-header" th:fragment="header">
+    <div class="brand-box">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <rect width="32" height="32" fill="white" rx="9"/>
+            <path d="M16 6v20M6 16h20" stroke="#0d7894" stroke-width="6"/>
+        </svg>
+        <strong>eHealthCare</strong><span class="module-name">Quản lý phòng khám</span>
+    </div>
+    <div class="user-box" th:if="${currentFullName != null}">
+        <span><strong th:text="${currentFullName}"></strong> <span class="role-badge" th:text="${currentRole}"></span></span>
+        <form th:action="@{/logout}" method="post"><button class="btn-logout">Đăng xuất</button></form>
+    </div>
+</header>
+<div class="app-body">
+    <aside class="app-sidebar" th:fragment="sidebar">
+        <nav class="nav-list" aria-label="Quản trị">
+            <a th:href="@{/admin/patients}" class="nav-link" th:classappend="${activeMenu == 'patients'} ? 'active'">
+                <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M5 17q4-6 8 0m2-8h4m-4 4h4"/></svg>Hồ sơ &amp; thẻ BH</a>
+            <a th:href="@{/admin/doctors}" class="nav-link" th:classappend="${activeMenu == 'doctors'} ? 'active'">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></svg>Bác sĩ &amp; ca trực</a>
+            <a th:href="@{/admin/catalog}" class="nav-link" th:classappend="${activeMenu == 'catalog'} ? 'active'">
+                <svg viewBox="0 0 24 24"><path d="M4 20a5 5 0 0 1 0-7l9-9a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7 0ZM8.5 8.5l7 7"/></svg>Khoa &amp; kho thuốc</a>
+            <a th:href="@{/admin/config}" class="nav-link" th:classappend="${activeMenu == 'config'} ? 'active'">
+                <svg viewBox="0 0 24 24"><path d="M4 7h4m5 0h7M4 17h9m5 0h2"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Cấu hình quy định</a>
+            <a th:with="available=${@staffNavigation.statisticsAvailable()}"
+               th:href="${available} ? @{/admin/statistics} : null"
+               th:attr="aria-disabled=${!available},title=${available ? null : 'Chờ ghép màn hình M13 của TV3'}" class="nav-link" th:classappend="${activeMenu == 'statistics'} ? 'active'">
+                <svg viewBox="0 0 24 24"><path d="M4 3v18h17M9 16v-5m5 5V5m5 11V8"/></svg>Thống kê báo cáo</a>
+        </nav>
+        <div class="shift-card" th:with="ca=${@staffShifts.current()}">
+            <small>CA HIỆN TẠI</small>
+            <strong th:text="${ca != null ? ca.tenCaTruc : 'Ngoài giờ trực'}"></strong>
+            <span th:if="${ca != null}" th:text="|${ca.gioBatDau} – ${ca.gioKetThuc}|"></span>
+        </div>
+    </aside>
+    <div class="app-content"><main layout:fragment="content"></main></div>
+</div>
+</body>
+</html>

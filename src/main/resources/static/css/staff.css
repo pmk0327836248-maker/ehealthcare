@@ -1,0 +1,109 @@
+.staff {background:#f3f6fa;color:#1c3248;font-size:14px;--blue:#2563eb;--line:#e1e8f0}
+.staff .app-header {background:#103d65;box-shadow:none;padding:0 22px}
+.staff .brand-box {font-size:19px;letter-spacing:-.4px}
+.staff .module-name {font-size:14px;font-weight:400;letter-spacing:0;border-left:1px solid #537491;padding-left:16px;margin-left:10px;color:#e2eff9}
+.staff .role-badge {margin-left:8px}
+.staff .btn-logout {border:1px solid #7193b0;background:transparent;padding:7px 12px}
+.staff .btn-logout:hover {background:#24577e}
+.staff .app-sidebar {border-color:var(--line);padding:24px 10px 16px;position:sticky;top:60px;align-self:flex-start;height:calc(100vh - 60px);overflow:auto}
+.staff .nav-link {display:flex;align-items:center;gap:9px;padding:13px 9px;font-size:13.5px;font-weight:500}
+.staff .nav-link svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.staff .nav-link.active {background:#e5f1ff;color:#07589c;font-weight:650}
+.staff .shift-card {display:grid;gap:5px;background:#eff8fa;color:#17616a;border:1px solid #cee8ec;padding:15px;margin-top:20px;font-variant-numeric:tabular-nums}
+.staff .shift-card small {font-size:10px;letter-spacing:1px;font-weight:600}
+.staff .shift-card strong {font-size:16px}
+.staff .app-content {min-width:0;padding:30px clamp(16px,2.5vw,48px)}
+.admin {max-width:1320px;margin:auto;line-height:1.45}
+.admin h1 {font-size:26px;letter-spacing:-.6px;margin-bottom:22px}
+.admin h2 {font-size:17px;margin-right:auto}
+.admin p {color:#52677d;line-height:1.5}
+.admin .panel {background:white;border:1px solid #dbe4ee;box-shadow:0 2px 5px #193a5d05;border-radius:12px;overflow:hidden;margin-bottom:22px}
+.admin .toolbar,.admin .buttons,.admin .tabs {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.admin .toolbar {padding:17px 20px}
+.admin .inline {display:inline-flex;align-items:center;gap:6px}
+.admin .tabs {margin:-8px 0 18px;border-bottom:1px solid #d6e0ec;gap:22px}
+.admin .tabs a {padding:10px 3px;color:#52677d;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.admin .tabs .selected {color:var(--blue);border-color:var(--blue)}
+.admin .scroll {overflow-x:auto}
+.admin table {border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.admin th,.admin td {padding:12px 18px;text-align:left;white-space:nowrap;border-top:1px solid var(--line)}
+.admin th {background:#f6f9fc;color:#546982;font-size:13px;font-weight:600}
+.admin td small {display:block;color:#62778c;font-size:12px;margin-top:2px}
+.admin tbody tr:hover {background:#f9fcff}
+.admin .number {text-align:right}
+.admin .empty {padding:30px;text-align:center;color:#52677d}
+.admin .badge {display:inline-flex;align-items:center;gap:7px;background:#e2f6ee;color:#11654e;font-size:12px;font-weight:600;padding:5px 10px;border-radius:16px}
+.admin .badge:before {content:'';border-radius:50%;width:6px;height:6px;background:currentColor}
+.admin .off {background:#edf1f7;color:#51637a}
+.admin .low {background:#fff2d6;color:#8b5202}
+.admin .out,.admin .error {background:#feece8;color:#a32e1a}
+.admin button,.admin input,.admin select,.admin textarea {border:1px solid #c9d5e1;background:white;border-radius:7px;min-width:0;max-width:100%;font-size:14px;line-height:20px;padding:8px 11px;color:inherit}
+.admin button {color:#295775;font-weight:600;cursor:pointer}
+.admin button:hover {background:#eff6ff}
+.admin button:disabled {opacity:.6;cursor:default}
+.admin button.primary {background:var(--blue);border-color:var(--blue);color:white;padding-inline:16px}
+.admin button.primary:hover {background:#104c81}
+.admin button.link {color:var(--blue);font-size:13px;border:none;background:none;padding:6px}
+.admin button.link:hover {text-decoration:underline}
+.admin button.caution {color:#a74026}
+.admin input[readonly] {background:#f4f6fa;color:#5c7187}
+.admin .number input {text-align:right;width:70px;padding:4px 8px}
+.admin :focus-visible {outline:3px solid #7ac3ff;outline-offset:1px}
+.admin dialog {margin:auto;width:min(560px,94vw);max-height:92dvh;border:0;border-radius:14px;box-shadow:0 15px 45px #102c4b29;color:inherit;white-space:normal}
+.admin dialog::backdrop {background:#0a294859}
+.admin .edit {padding:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.admin .edit h2 {font-size:20px}
+.admin .edit label {font-size:13px;font-weight:600;display:grid;gap:6px}
+.admin .edit label.check {display:flex;align-items:flex-start;gap:10px;font-weight:500}
+.admin .check input {flex:none;width:17px;height:17px}
+.admin .edit p {font-size:13px}
+.admin .wide {grid-column:1/-1}
+.admin .buttons {padding-top:18px;border-top:1px solid var(--line);justify-content:flex-end;gap:8px}
+.admin .notice {padding:12px;border-radius:7px}
+.admin .notice:not(.error) {color:#11654e;background:#def5eb}
+.admin > .notice {margin-bottom:16px}
+@media(max-width:850px){
+    .staff .module-name,.staff .role-badge,.staff .shift-card {display:none}
+    .staff .app-body {display:block}
+    .staff .app-sidebar {width:100%;height:auto;padding:6px 8px;position:static;border-bottom:1px solid var(--line)}
+    .staff .nav-list {flex-direction:row;white-space:nowrap}
+    .staff .app-content {padding:18px 12px}
+    .staff .app-header {padding:0 12px}
+    .admin .toolbar {padding:12px}
+    .admin .toolbar h2 {width:100%}
+    .admin h1 {font-size:22px}
+    .admin .toolbar input {max-width:46vw}
+}
+@media(max-width:560px){
+    .staff .user-box>span {display:none}
+    .admin .edit {grid-template-columns:1fr;padding:18px}
+    .admin button {font-size:13px}
+}
+
+.admin .buttons.title {padding:0;border:0}
+.staff .nav-link[aria-disabled="true"] {color:#718196;cursor:help;background:transparent}
+.admin [hidden] {display:none!important}
+.admin button.save {background:#117453;border-color:#117453;color:#fff;padding-inline:16px}
+.admin button.save:hover {background:#095c40}
+.admin .duties td,.admin .duties th {border-right:1px solid var(--line)}
+.admin .duties .open-slot {color:#59718b;font-weight:400}
+.admin .toolbar select {width:auto}
+.admin .toolbar input[type=search] {width:180px}
+.admin .buttons.title button {font-size:21px;line-height:1;padding:4px 8px;border:none}
+.admin .edit label {min-width:0}
+.admin #settings td {padding-block:8px}
+.admin #settings td input {width:100%;min-width:105px}
+.admin #settings input[name=name] {min-width:155px}
+.admin #settings td:first-child {width:30%}
+.admin #settings .check {display:flex;align-items:center;gap:10px;padding:15px 18px;border-top:1px solid var(--line);color:#405b74}
+.admin #settings #count {color:#536e89;font-weight:400}
+.admin #settings .buttons {border:0;padding:0 0 12px}
+@media (min-width:851px) {
+    .staff .shift-card {margin-top:auto}
+    .staff .nav-list {padding-bottom:20px}
+}
+@media (max-width:1180px) {
+    .admin td,.admin th {padding-inline:10px}
+    .admin .toolbar {gap:8px}
+    .admin .toolbar h2 {width:100%}
+}
