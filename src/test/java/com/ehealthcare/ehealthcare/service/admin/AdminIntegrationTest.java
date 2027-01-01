@@ -5,7 +5,7 @@ import com.ehealthcare.ehealthcare.entity.*;
 import jakarta.persistence.EntityManager;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,11 +28,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.hamcrest.Matchers.containsString;
 
-/** Chạy trên SQL Server vừa nạp dữ liệu V5. Mỗi test tự rollback và không reset DB của nhóm. */
+/** Chạy mặc định trên SQL Server vừa nạp dữ liệu V5 (đặt TV4_DEMO_TESTS=false để bỏ qua nếu cần). Mỗi test tự rollback. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-@EnabledIfEnvironmentVariable(named = "TV4_DEMO_TESTS", matches = "true")
+@DisabledIfEnvironmentVariable(named = "TV4_DEMO_TESTS", matches = "false")
 class AdminIntegrationTest {
     @Autowired EntityManager em;
     @Autowired JdbcTemplate sql;
