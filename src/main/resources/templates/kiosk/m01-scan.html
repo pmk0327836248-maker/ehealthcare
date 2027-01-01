@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout-kiosk :: layout('M01 - Quét thẻ bảo hiểm từ', ~{::section}, ~{::#m01Scripts})}">
+<head>
+    <meta charset="UTF-8"/>
+</head>
+<body>
+<section class="kiosk-screen kiosk-m01">
+    <div class="m01-center-card">
+        <div class="card-reader-visual" id="cardReaderVisual" title="Đặt thẻ bảo hiểm từ vào đầu đọc USB">
+            <div class="card-reader-slot">
+                <span class="card-reader-chip">CARD READER</span>
+                <div class="card-reader-wave"></div>
+            </div>
+            <p class="card-reader-caption">[ Khu vực đặt thẻ bảo hiểm từ ]</p>
+        </div>
+
+        <h1 class="kiosk-hero-title">MỜI QUÉT THẺ BẢO HIỂM TỪ</h1>
+        <p class="kiosk-hero-subtitle">Đặt thẻ vào đầu đọc phía dưới màn hình cảm ứng</p>
+
+        <form id="kioskAutoScanForm" th:action="@{/kiosk/quet-the}" method="post" class="sr-only-form">
+            <input type="text" id="usbCardInput" name="maTheTu" autocomplete="off" aria-label="Đầu đọc thẻ từ USB"/>
+        </form>
+
+        <div class="kiosk-steps-bar" aria-label="Quy trình 3 bước đăng ký khám">
+            <div class="kiosk-step-pill active">1. Quét thẻ BH từ (UC06)</div>
+            <div class="kiosk-step-pill">2. Chọn khoa &amp; Bác sĩ (UC07-08)</div>
+            <div class="kiosk-step-pill">3. Nhận phiếu STT (BM3)</div>
+        </div>
+    </div>
+
+    <div class="kiosk-footer kiosk-footer-m01 no-print">
+        <div class="kiosk-footer-note">
+            Thời gian nhận diện thẻ &lt; 2 giây (NFR09) · Màn hình cảm ứng tự phục vụ
+        </div>
+        <button type="button" id="btnOpenDemoModal" class="btn-kiosk-subtle">
+            ⚙ Chế độ bảo trì / Demo (NV hỗ trợ)
+        </button>
+    </div>
+
+    <!-- Modal nhập mã thẻ dự phòng (NFR12, UC06 Alt 1a) -->
+    <div id="demoModalBackdrop" class="kiosk-modal-backdrop hidden" role="dialog" aria-modal="true"
+         aria-labelledby="demoModalTitle">
+        <div class="kiosk-modal">
+            <div class="kiosk-modal-header">
+                <h2 id="demoModalTitle">Chế độ bảo trì / Demo — Nhập mã thẻ dự phòng (NFR12)</h2>
+                <button type="button" class="kiosk-modal-close" data-close-modal="demoModalBackdrop" aria-label="Đóng">×</button>
+            </div>
+            <form th:action="@{/kiosk/quet-the}" method="post" class="kiosk-modal-body" id="demoScanForm">
+                <p class="modal-helper-text">
+                    Dành cho nhân viên tiếp nhận hỗ trợ nhập mã thẻ từ khi đầu đọc gặp sự cố hoặc trình diễn demo.
+                </p>
+                <label for="manualCardCode" class="kiosk-input-label">Mã thẻ bảo hiểm từ (CardID):</label>
+                <input type="text" id="manualCardCode" name="maTheTu" class="kiosk-text-input"
+                       placeholder="Ví dụ: BH-2026-00412" required autocomplete="off"/>
+
+                <div class="kiosk-modal-actions">
+                    <button type="button" class="btn-kiosk btn-kiosk-neutral" data-close-modal="demoModalBackdrop">
+                        Đóng
+                    </button>
+                    <button type="submit" class="btn-kiosk btn-kiosk-primary">
+                        Nhận diện thẻ →
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Popup Báo lỗi thẻ không hợp lệ / hết hiệu lực (Storyboard 1 - Flowchart 1) -->
+    <div id="cardErrorModal" class="kiosk-modal-backdrop"
+         th:if="${cardErrorMessage != null}" role="alertdialog" aria-modal="true">
+        <div class="kiosk-modal kiosk-modal-danger">
+            <div class="kiosk-modal-header">
+                <h2>⚠ Thẻ bảo hiểm không hợp lệ hoặc đã hết hạn</h2>
+                <button type="button" class="kiosk-modal-close" data-close-modal="cardErrorModal" aria-label="Đóng">×</button>
+            </div>
+            <div class="kiosk-modal-body">
+                <p class="modal-error-text" th:text="${cardErrorMessage}">
+                    Mã thẻ không tồn tại hoặc đã hết hiệu lực.
+                </p>
+                <div class="modal-guidance-box">
+                    Vui lòng kiểm tra lại thẻ hoặc di chuyển đến <strong>Quầy tiếp nhận</strong> để nhân viên hỗ trợ.
+                </div>
+                <div class="kiosk-modal-actions">
+                    <button type="button" class="btn-kiosk btn-kiosk-danger" data-close-modal="cardErrorModal">
+                        Đóng &amp; Quay lại màn hình quét thẻ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup Lỗi kết nối CSDL -->
+    <div id="dbErrorModalM01" class="kiosk-modal-backdrop"
+         th:if="${dbErrorMessage != null}" role="alertdialog" aria-modal="true">
+        <div class="kiosk-modal kiosk-modal-warning">
+            <div class="kiosk-modal-header">
+                <h2>⚠ Gián đoạn kết nối hệ thống</h2>
+                <button type="button" class="kiosk-modal-close" data-close-modal="dbErrorModalM01" aria-label="Đóng">×</button>
+            </div>
+            <div class="kiosk-modal-body">
+                <p class="modal-error-text" th:text="${dbErrorMessage}">Không thể kết nối cơ sở dữ liệu.</p>
+                <div class="kiosk-modal-actions">
+                    <a th:href="@{/kiosk}" class="btn-kiosk btn-kiosk-primary">Thử lại</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<th:block id="m01Scripts">
+    <script th:src="@{/js/kiosk-scanner.js}"></script>
+</th:block>
+</body>
+</html>

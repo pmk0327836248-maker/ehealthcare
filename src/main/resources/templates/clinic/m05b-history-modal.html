@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Fragment Popup M05b (Read-only) — Lịch sử khám bệnh & Diễn biến chỉ số sức khỏe (UC09 - FR24 - Hình 3.25) -->
+<div th:fragment="historyModal" id="m05bHistoryModal" class="clinic-modal-backdrop hidden"
+     role="dialog" aria-modal="true" aria-labelledby="m05bModalTitle">
+    <div class="clinic-modal clinic-modal-xl">
+        <div class="clinic-modal-header">
+            <h3 id="m05bModalTitle">
+                LỊCH SỬ KHÁM BỆNH &amp; HỒ SƠ SỨC KHỎE —
+                <span id="m05bPatientTitle">--</span>
+            </h3>
+            <button type="button" class="modal-close-btn" id="btnCloseHistoryX" aria-label="Đóng">×</button>
+        </div>
+
+        <div class="clinic-modal-body m05b-body">
+            <!-- Thanh lọc thời gian & chuyên khoa -->
+            <div class="m05b-filter-bar">
+                <div class="filter-item">
+                    <label for="m05bFilterMode">Chế độ:</label>
+                    <select id="m05bFilterMode" class="clinic-input input-sm">
+                        <option value="RANGE">Khoảng thời gian (Từ–Đến)</option>
+                        <option value="ALL">Tất cả lịch sử</option>
+                    </select>
+                </div>
+                <div class="filter-item" id="m05bFromWrap">
+                    <label for="m05bFromDate">Từ:</label>
+                    <input type="date" id="m05bFromDate" class="clinic-input input-sm"/>
+                </div>
+                <div class="filter-item" id="m05bToWrap">
+                    <label for="m05bToDate">Đến:</label>
+                    <input type="date" id="m05bToDate" class="clinic-input input-sm"/>
+                </div>
+                <div class="filter-item">
+                    <label for="m05bSpecialtyFilter">Chuyên khoa:</label>
+                    <select id="m05bSpecialtyFilter" class="clinic-input input-sm">
+                        <option value="">Tất cả</option>
+                        <option th:each="sp : ${specialties}"
+                                th:value="${sp.maChuyenKhoa}"
+                                th:text="${sp.tenChuyenKhoa}">Nội tổng quát</option>
+                    </select>
+                </div>
+                <button type="button" id="btnFilterHistory" class="btn-clinic btn-primary btn-sm">Lọc</button>
+            </div>
+
+            <div id="m05bErrorBox" class="clinic-alert clinic-alert-danger hidden"></div>
+
+            <!-- Nội dung 2 cột chỉ đọc -->
+            <div class="m05b-split-grid">
+                <!-- Cột trái: Danh sách các lần khám trước -->
+                <div class="m05b-left-list">
+                    <div class="m05b-col-title">
+                        Danh sách các lần khám trước (<span id="m05bExamCount">0</span> lượt):
+                    </div>
+                    <div id="m05bExamCardsList" class="m05b-cards-scroll">
+                        <div class="empty-cell">Đang tải lịch sử khám bệnh...</div>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Chi tiết phiếu khám, đơn thuốc cũ & Diễn biến BM2 -->
+                <div class="m05b-right-detail">
+                    <div class="m05b-detail-box">
+                        <div class="card-head-row">
+                            <strong id="m05bDetailTitle">Chi tiết phiếu khám (--)</strong>
+                            <span id="m05bDetailStatus" class="status-tag tag-success">--</span>
+                        </div>
+
+                        <div id="m05bDetailContent">
+                            <div class="m05b-info-grid">
+                                <div>Ngày khám: <strong id="m05bDetailDate">--</strong></div>
+                                <div>Mã phiếu: <strong id="m05bDetailCode">--</strong></div>
+                                <div>Chuyên khoa: <strong id="m05bDetailSpecialty">--</strong></div>
+                                <div>Bác sĩ: <strong id="m05bDetailDoctor">--</strong></div>
+                            </div>
+
+                            <div class="m05b-clinical-box">
+                                <div>Triệu chứng: <span id="m05bDetailSymptoms">--</span></div>
+                                <div class="mt-4">
+                                    Chẩn đoán: <strong id="m05bDetailDiagnosis" class="text-danger">--</strong>
+                                </div>
+                            </div>
+
+                            <div class="m05b-sub-heading">Đơn thuốc đã kê:</div>
+                            <div class="m05b-rx-wrap">
+                                <table class="rx-table rx-table-readonly">
+                                    <thead>
+                                    <tr>
+                                        <th>Tên thuốc</th>
+                                        <th>ĐVT</th>
+                                        <th>SL</th>
+                                        <th>Sáng</th>
+                                        <th>Trưa</th>
+                                        <th>Chiều</th>
+                                        <th>Tối</th>
+                                        <th>Cách dùng</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="m05bRxTableBody">
+                                    <tr>
+                                        <td colspan="8" class="empty-cell">Chọn một lần khám bên trái để xem chi tiết.</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diễn biến chỉ số sức khỏe định kỳ qua các năm (BM2) -->
+                    <div class="m05b-trend-box">
+                        <div class="m05b-sub-heading">
+                            Diễn biến chỉ số sức khỏe định kỳ (<span id="m05bTrendRange">--</span>):
+                        </div>
+                        <div class="m05b-trend-pills">
+                            <div class="trend-pill">Cân nặng: <strong id="m05bWeightTrend">--</strong></div>
+                            <div class="trend-pill">Chiều cao: <strong id="m05bHeightTrend">--</strong></div>
+                            <div class="trend-pill">Nhịp tim: <strong id="m05bHeartTrend">--</strong></div>
+                        </div>
+
+                        <div class="m05b-trend-table-wrap">
+                            <table class="rx-table rx-table-readonly">
+                                <thead>
+                                <tr>
+                                    <th>Năm</th>
+                                    <th>Ngày đo</th>
+                                    <th>Chiều cao (cm)</th>
+                                    <th>Cân nặng (kg)</th>
+                                    <th>Nhịp tim (l/p)</th>
+                                    <th>Ghi chú</th>
+                                </tr>
+                                </thead>
+                                <tbody id="m05bBm2TrendBody">
+                                <tr><td colspan="6" class="empty-cell">Chưa có bản ghi BM2.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="clinic-modal-footer m05b-footer">
+            <span class="hint-small">* Chỉ đọc (Read-only) phục vụ bác sĩ theo dõi tiền sử bệnh án (FR24).</span>
+            <button type="button" class="btn-clinic btn-neutral" id="btnCloseHistoryFooter">Đóng</button>
+        </div>
+    </div>
+</div>
+</body>
+</html>

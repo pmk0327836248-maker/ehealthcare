@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(pageTitle, content, pageScripts)">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
+    <title th:text="${pageTitle} + ' | eHealthCare Kiosk'">eHealthCare Kiosk</title>
+    <link rel="stylesheet" th:href="@{/css/kiosk.css}"/>
+    <link rel="stylesheet" th:href="@{/css/style-print.css}" media="print"/>
+</head>
+<body class="kiosk-body">
+<div class="kiosk-shell">
+    <header class="kiosk-header no-print">
+        <div class="kiosk-brand">
+            <div class="kiosk-logo" aria-label="Logo eHealthCare">EHC</div>
+            <div class="kiosk-brand-text">
+                <div class="kiosk-hospital-name">BỆNH VIỆN eHEALTHCARE — KIOSK ĐĂNG KÝ KHÁM</div>
+                <div class="kiosk-hospital-sub">Màn hình cảm ứng tự phục vụ (Không cần đăng nhập)</div>
+            </div>
+        </div>
+
+        <div class="kiosk-status-meta">
+            <div id="kioskLiveClock" class="kiosk-clock" th:text="${headerDateTime}">08:25 — 30/11/2026</div>
+            <div id="kioskCurrentShift" class="kiosk-shift-badge" th:text="${currentShiftHeader}">
+                Ca Sáng (07:00 – 11:00)
+            </div>
+        </div>
+    </header>
+
+    <main class="kiosk-main">
+        <th:block th:replace="${content}"></th:block>
+    </main>
+</div>
+
+<script>
+    (function () {
+        function pad(n) { return n < 10 ? '0' + n : String(n); }
+        function updateClock() {
+            const el = document.getElementById('kioskLiveClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent =
+                pad(now.getHours()) + ':' + pad(now.getMinutes()) +
+                ' — ' +
+                pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear();
+        }
+        updateClock();
+        setInterval(updateClock, 15000);
+    })();
+</script>
+<th:block th:if="${pageScripts != null}">
+    <th:block th:replace="${pageScripts}"></th:block>
+</th:block>
+</body>
+</html>

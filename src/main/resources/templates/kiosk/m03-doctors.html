@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout-kiosk :: layout('M03 - Chọn bác sĩ đang trực', ~{::section}, ~{::#m03Scripts})}">
+<head>
+    <meta charset="UTF-8"/>
+</head>
+<body>
+<section class="kiosk-screen kiosk-m03"
+         id="kioskM03Container"
+         th:attr="data-specialty-id=${specialty != null ? specialty.maChuyenKhoa : ''}">
+
+    <div class="m03-context-bar" th:if="${specialty != null}">
+        <div class="m03-context-text">
+            <strong>Chuyên khoa:</strong> <span th:text="${specialty.tenChuyenKhoa}">Nội tổng quát</span>
+            · <span th:text="${currentShiftHeader}">Ca Sáng (07:00 – 11:00)</span>
+            · <span th:text="${currentShiftDate}">30/11/2026</span>
+        </div>
+        <div class="m03-context-badges">
+            <span id="wsRealtimeStatus" class="status-pill status-neutral">● Đang kết nối đồng bộ...</span>
+            <span class="status-pill status-primary">BR03 – BR05</span>
+        </div>
+    </div>
+
+    <div class="kiosk-inline-alert alert-danger" th:if="${kioskErrorMessage != null}"
+         th:text="${kioskErrorMessage}"></div>
+
+    <div class="kiosk-section-head">
+        <h2 class="kiosk-section-title">CHỌN BÁC SĨ ĐANG TRỰC CA HIỆN TẠI (UC08)</h2>
+        <span class="kiosk-section-hint">STT đang khám &amp; Số người chờ cập nhật tự động theo thời gian thực</span>
+    </div>
+
+    <div class="doctor-list" th:if="${!dbError and !noDoctorsOnDuty}">
+        <div th:each="doc : ${doctors}"
+             class="doctor-card"
+             th:attr="data-ma-bac-si=${doc.maBacSi},data-ma-lich-truc=${doc.maLichTruc}">
+
+            <div class="doctor-identity">
+                <div class="doctor-avatar" aria-hidden="true">BS</div>
+                <div class="doctor-meta">
+                    <div class="doctor-name" th:text="${doc.tenHienThi}">BS. CKII Trần Minh Tuấn</div>
+                    <div class="doctor-room">Phòng <span th:text="${doc.maPhongKham}">P.201</span></div>
+                    <div class="doctor-shift">Đang trực <span th:text="${doc.tenCaTruc}">Ca Sáng</span></div>
+                </div>
+            </div>
+
+            <div class="doctor-metrics">
+                <div class="metric-box metric-current">
+                    <div class="metric-label">ĐANG KHÁM</div>
+                    <div class="metric-value js-stt-dang-kham" th:text="${doc.sttDangKhamFormatted}">STT 05</div>
+                </div>
+                <div class="metric-box metric-waiting">
+                    <div class="metric-label">ĐANG CHỜ</div>
+                    <div class="metric-value js-so-nguoi-cho">
+                        <span th:text="${doc.soNguoiCho}">4</span> người
+                    </div>
+                </div>
+            </div>
+
+            <form th:action="@{/kiosk/dang-ky}" method="post" class="doctor-select-form">
+                <input type="hidden" name="maChuyenKhoa" th:value="${specialty.maChuyenKhoa}"/>
+                <input type="hidden" name="maLichTruc" th:value="${doc.maLichTruc}"/>
+                <button type="submit" class="btn-kiosk btn-kiosk-success js-select-doctor-btn">
+                    Chọn bác sĩ &amp; Lấy số →
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="kiosk-footer no-print">
+        <a th:href="@{/kiosk/chuyen-khoa}" class="btn-kiosk btn-kiosk-neutral">
+            ← Chọn lại chuyên khoa (UC08 alt 3a)
+        </a>
+        <form th:action="@{/kiosk/huy}" method="post">
+            <button type="submit" class="btn-kiosk btn-kiosk-danger-outline">
+                × Hủy đăng ký
+            </button>
+        </form>
+    </div>
+
+    <!-- Popup Chưa có bác sĩ trực ca hiện tại (UC08 Ex 1a) -->
+    <div id="noDoctorModal" class="kiosk-modal-backdrop" th:if="${noDoctorsOnDuty and !dbError}"
+         role="alertdialog" aria-modal="true">
+        <div class="kiosk-modal kiosk-modal-warning">
+            <div class="kiosk-modal-header">
+                <h2>⚠ Chưa có bác sĩ trực chuyên khoa này</h2>
+            </div>
+            <div class="kiosk-modal-body">
+                <p class="modal-error-text">
+                    Chuyên khoa <strong th:text="${specialty != null ? specialty.tenChuyenKhoa : ''}">Nội tổng quát</strong>
+                    hiện chưa có bác sĩ phân công trực trong ca <strong th:text="${currentShiftHeader}">hiện tại</strong>.
+                </p>
+                <div class="modal-guidance-box">
+                    Quý khách vui lòng chọn chuyên khoa khác hoặc liên hệ quầy tiếp nhận để biết khung giờ trực kế tiếp.
+                </div>
+                <div class="kiosk-modal-actions">
+                    <form th:action="@{/kiosk/huy}" method="post">
+                        <button type="submit" class="btn-kiosk btn-kiosk-danger-outline">× Hủy đăng ký</button>
+                    </form>
+                    <a th:href="@{/kiosk/chuyen-khoa}" class="btn-kiosk btn-kiosk-primary">
+                        ← Chọn chuyên khoa khác
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dbErrorModalM03" class="kiosk-modal-backdrop" th:if="${dbError}" role="alertdialog" aria-modal="true">
+        <div class="kiosk-modal kiosk-modal-warning">
+            <div class="kiosk-modal-header">
+                <h2>⚠ Mất kết nối cơ sở dữ liệu</h2>
+            </div>
+            <div class="kiosk-modal-body">
+                <p class="modal-error-text" th:text="${dbErrorMessage}">Không thể tải danh sách bác sĩ đang trực.</p>
+                <div class="kiosk-modal-actions">
+                    <a th:href="@{/kiosk/chuyen-khoa}" class="btn-kiosk btn-kiosk-neutral">← Chọn lại khoa</a>
+                    <button type="button" class="btn-kiosk btn-kiosk-primary" onclick="window.location.reload()">
+                        ↻ Thử lại
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<th:block id="m03Scripts">
+    <script th:src="@{/webjars/sockjs-client/1.5.1/sockjs.min.js}"></script>
+    <script th:src="@{/webjars/stomp-websocket/2.3.4/stomp.min.js}"></script>
+    <script th:src="@{/js/websocket-queue.js}"></script>
+    <script th:inline="javascript">
+        window.KIOSK_M03_DOCTOR_IDS = /*[[${doctorIds}]]*/ [];
+    </script>
+    <script th:src="@{/js/kiosk-m03.js}"></script>
+</th:block>
+</body>
+</html>

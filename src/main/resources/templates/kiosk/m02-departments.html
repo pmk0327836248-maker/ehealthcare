@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout-kiosk :: layout('M02 - Chọn chuyên khoa khám', ~{::section}, ~{::#m02Scripts})}">
+<head>
+    <meta charset="UTF-8"/>
+</head>
+<body>
+<section class="kiosk-screen kiosk-m02">
+    <div class="greeting-card">
+        <div class="greeting-main">
+            <h1 class="greeting-title">
+                <span th:text="${patient.loiChao}">Xin chào Anh Nguyễn Văn A (32 tuổi)</span>
+                <span class="greeting-sep">—</span>
+                <span>Mã thẻ: <strong th:text="${patient.maTheTu}">BH-2026-00412</strong></span>
+            </h1>
+            <div class="greeting-sub">
+                <span th:text="${patient.moTaQuyenLoi}">Bảo hiểm Loại 2 (80%, tối đa 1.000.000đ)</span>
+                <span th:if="${patient.ngayHetHan != null}">
+                    · Hạn thẻ: <strong th:text="${#temporals.format(patient.ngayHetHan, 'dd/MM/yyyy')}">31/12/2026</strong>
+                </span>
+            </div>
+        </div>
+        <div class="status-pill status-success">
+            ✓ <span th:text="${patient.trangThaiThe}">Đang hiệu lực</span>
+        </div>
+    </div>
+
+    <div class="kiosk-inline-alert alert-warning" th:if="${kioskErrorMessage != null}"
+         th:text="${kioskErrorMessage}"></div>
+
+    <div class="kiosk-section-head">
+        <h2 class="kiosk-section-title">CHỌN CHUYÊN KHOA CẦN KHÁM (UC07)</h2>
+        <span class="kiosk-section-hint">Đơn giá khám riêng theo từng chuyên khoa (BR08)</span>
+    </div>
+
+    <div class="specialty-grid" th:if="${!dbError and !#lists.isEmpty(specialties)}">
+        <a th:each="sp : ${specialties}"
+           th:href="@{/kiosk/bac-si(maChuyenKhoa=${sp.maChuyenKhoa})}"
+           class="specialty-card"
+           th:classappend="${sp.soBacSiDangTruc == 0} ? ' specialty-card-muted' : ''">
+            <div class="specialty-left">
+                <div class="specialty-icon" aria-hidden="true">✚</div>
+                <div class="specialty-info">
+                    <div class="specialty-name" th:text="${sp.tenChuyenKhoa}">Nội tổng quát</div>
+                    <div class="specialty-doctors"
+                         th:classappend="${sp.soBacSiDangTruc > 0} ? ' text-primary-bold' : ' text-muted'">
+                        <span th:text="${sp.soBacSiDangTruc}">2</span> BS đang trực
+                    </div>
+                </div>
+            </div>
+            <div class="specialty-fee-box">
+                <div class="specialty-fee"
+                     th:text="${#numbers.formatDecimal(sp.donGiaKham, 0, 'POINT', 0, 'COMMA')} + 'đ'">150.000đ</div>
+                <div class="specialty-fee-label">Phí khám</div>
+            </div>
+        </a>
+    </div>
+
+    <div class="kiosk-empty-state" th:if="${!dbError and #lists.isEmpty(specialties)}">
+        <p>Hiện chưa có chuyên khoa nào đang hoạt động. Vui lòng liên hệ quầy tiếp nhận.</p>
+    </div>
+
+    <div class="kiosk-footer no-print">
+        <form th:action="@{/kiosk/huy}" method="post">
+            <button type="submit" class="btn-kiosk btn-kiosk-danger-outline">
+                ← Hủy / Quay lại
+            </button>
+        </form>
+        <div class="kiosk-footer-note">
+            QĐ3 / BR17: Xưng hô tự động theo tuổi tính đủ ngày sinh &amp; giới tính
+        </div>
+    </div>
+
+    <div id="dbErrorModalM02" class="kiosk-modal-backdrop" th:if="${dbError}" role="alertdialog" aria-modal="true">
+        <div class="kiosk-modal kiosk-modal-warning">
+            <div class="kiosk-modal-header">
+                <h2>⚠ Lỗi mất kết nối cơ sở dữ liệu (UC07)</h2>
+            </div>
+            <div class="kiosk-modal-body">
+                <p class="modal-error-text" th:text="${dbErrorMessage}">
+                    Mất kết nối cơ sở dữ liệu khi tải danh sách chuyên khoa.
+                </p>
+                <div class="kiosk-modal-actions">
+                    <form th:action="@{/kiosk/huy}" method="post">
+                        <button type="submit" class="btn-kiosk btn-kiosk-neutral">Quay về màn hình chờ</button>
+                    </form>
+                    <a th:href="@{/kiosk/chuyen-khoa}" class="btn-kiosk btn-kiosk-primary">↻ Thử lại</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<th:block id="m02Scripts"></th:block>
+</body>
+</html>

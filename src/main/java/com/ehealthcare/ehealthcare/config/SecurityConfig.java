@@ -31,12 +31,15 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/login", "/error", "/access-denied").permitAll()
-                        .requestMatchers("/kiosk/**").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/webjars/**", "/login", "/error", "/access-denied").permitAll()
+                        .requestMatchers("/kiosk/**", "/ws/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/clinic/**").hasRole("DOCTOR")
                         .requestMatchers("/pharmacy/**").hasRole("PHARMACY")
                         .anyRequest().authenticated()
+                )
+                .csrf(csrf -> csrf
+                        .ignoringRequestMatchers("/ws/**")
                 )
                 .formLogin(form -> form
                         .loginPage("/login")

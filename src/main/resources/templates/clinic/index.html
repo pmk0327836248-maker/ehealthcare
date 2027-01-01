@@ -1,11 +1,310 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/base}">
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <link rel="stylesheet" th:href="@{/css/clinic.css}"/>
+    <link rel="stylesheet" th:href="@{/css/style-print.css}" media="print"/>
+</head>
 <body>
-<section layout:fragment="content">
-    <div class="card">
-        <h2>M05a - Phòng khám Bác sĩ</h2>
-        <p style="margin-top:8px; color:#475569;">Đăng nhập thành công với vai trò Bác sĩ (PKG03).</p>
+<section layout:fragment="content" class="clinic-workspace">
+    <!-- Thanh trạng thái Phòng khám & Ca trực (PKG03 - M05a) -->
+    <div class="clinic-subbar no-print" th:if="${workspace != null}">
+        <div class="clinic-subbar-info">
+            <strong>PHÒNG KHÁM <span th:text="${workspace.maPhongKham}">P.202</span></strong>
+            <span class="hdr-sep">|</span>
+            <span th:text="${workspace.tenChuyenKhoa}">Nội tổng quát</span>
+            <span class="hdr-sep">|</span>
+            <span th:text="${workspace.tenCaTruc}">Ca Sáng</span>
+            <span class="hdr-sep">|</span>
+            <strong th:text="${workspace.tenBacSiDayDu}">BS</strong>
+        </div>
+        <span id="clinicWsBadge" class="ws-pill ws-connecting">● Đồng bộ realtime...</span>
     </div>
+
+    <div id="clinicAlertBanner" class="clinic-alert hidden" role="status"></div>
+    <div class="clinic-alert clinic-alert-danger" th:if="${clinicErrorMessage != null}"
+         th:text="${clinicErrorMessage}"></div>
+    <div class="clinic-alert clinic-alert-warning"
+         th:if="${workspace != null and !workspace.hasActiveSchedule}"
+         th:text="${workspace.scheduleStatusMessage}">
+        Bác sĩ chưa được phân công lịch trực trong ca hiện tại.
+    </div>
+
+    <!-- Khung làm việc 2 cột song song M05a (UC09–UC12) -->
+    <div class="clinic-grid" th:if="${workspace != null}">
+        <!-- Cột trái: Hàng đợi khám -->
+        <aside class="clinic-col-left">
+            <div class="clinic-card queue-card">
+                <div class="card-head-row">
+                    <h2 class="card-heading">HÀNG ĐỢI KHÁM (UC09)</h2>
+                    <span class="waiting-badge">Chờ: <strong id="queueWaitingCount" th:text="${workspace.soNguoiCho}">0</strong></span>
+                </div>
+
+                <div id="currentExaminingBox" class="current-patient-box">
+                    <div class="current-box-label">ĐANG KHÁM TẠI PHÒNG</div>
+                    <div id="currentSttLabel" class="current-stt-title">
+                        <span th:if="${workspace.currentPatient != null}"
+                              th:text="'Đang khám: STT ' + ${workspace.currentPatient.soThuTuFormatted}">Đang khám: STT 01</span>
+                        <span th:if="${workspace.currentPatient == null}">Chưa gọi bệnh nhân</span>
+                    </div>
+                    <div id="currentPatientSub" class="current-patient-sub">
+                        <span th:if="${workspace.currentPatient != null}"
+                              th:text="${workspace.currentPatient.hoTenBenhNhan + ' (' + workspace.currentPatient.tenLoaiBH + ')'}">
+                            Nguyễn Văn A
+                        </span>
+                        <span th:if="${workspace.currentPatient == null}">
+                            Bấm "Gọi STT tiếp theo" để mời bệnh nhân vào phòng
+                        </span>
+                    </div>
+                </div>
+
+                <div class="queue-action-stack">
+                    <button type="button" id="btnCallNextPatient" class="btn-clinic btn-primary btn-full"
+                            th:disabled="${!workspace.hasActiveSchedule}">
+                        Gọi STT tiếp theo (UC12) →
+                    </button>
+                    <button type="button" id="btnMarkAbsent" class="btn-clinic btn-danger-outline btn-full"
+                            th:disabled="${!workspace.hasActiveSchedule or workspace.currentPatient == null or (workspace.currentPatient != null and workspace.currentPatient.daLuuPhieuKham)}"
+                            title="Cấm đánh dấu 'Vắng mặt' đối với lượt đã lưu phiếu khám bệnh">
+                        Đánh dấu Vắng mặt (FR25)
+                    </button>
+                </div>
+
+                <div class="queue-table-wrap">
+                    <table class="queue-table">
+                        <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Họ tên</th>
+                            <th class="text-right">Trạng thái</th>
+                        </tr>
+                        </thead>
+                        <tbody id="clinicQueueTableBody">
+                        <tr th:each="item : ${workspace.queueItems}"
+                            th:classappend="${item.trangThai == 'Đang khám'} ? ' queue-row-active' : ''">
+                            <td><strong th:text="${item.soThuTuFormatted}">01</strong></td>
+                            <td th:text="${item.hoTenBenhNhan}">Nguyễn Văn A</td>
+                            <td class="text-right">
+                                <span class="status-tag"
+                                      th:classappend="${item.trangThai == 'Đã khám'} ? ' tag-success'
+                                        : (${item.trangThai == 'Đang khám'} ? ' tag-primary'
+                                        : (${item.trangThai == 'Chờ khám'} ? ' tag-warning' : ' tag-danger'))"
+                                      th:text="${item.trangThai}">Đang khám</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(workspace.queueItems)}">
+                            <td colspan="3" class="empty-cell">Chưa có bệnh nhân đăng ký trong ca trực này.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="queue-footer-note">
+                    * BR05, BR06: Gọi tuần tự STT &amp; đồng bộ thời gian thực lên Kiosk (&lt; 1 giây).
+                </div>
+            </div>
+        </aside>
+
+        <!-- Cột phải: BM2 + Phiếu khám & Kê đơn -->
+        <div class="clinic-col-right">
+            <div class="clinic-card bm2-card">
+                <div class="card-head-row">
+                    <h2 class="card-heading">
+                        HỒ SƠ SỨC KHỎE ĐỊNH KỲ (BM2) —
+                        <span id="bm2PatientHeader"
+                              th:text="${workspace.currentPatientBm2 != null ? workspace.currentPatientBm2.hoTen + ' (' + workspace.currentPatientBm2.gioiTinh + ', ' + workspace.currentPatientBm2.tuoi + 't)' : 'Chưa có bệnh nhân'}">
+                            Chưa có bệnh nhân
+                        </span>
+                    </h2>
+                    <button type="button" id="btnOpenHistoryModal" class="btn-clinic btn-outline-primary btn-sm"
+                            th:disabled="${workspace.currentPatient == null}">
+                        📋 Xem lịch sử khám
+                    </button>
+                </div>
+
+                <div class="bm2-metrics-grid">
+                    <div class="bm2-metric-tile">
+                        <div class="bm2-label">Nhóm máu</div>
+                        <div id="bm2NhomMau" class="bm2-value bm2-blood"
+                             th:text="${workspace.currentPatientBm2 != null ? workspace.currentPatientBm2.nhomMauDisplay : '--'}">--</div>
+                    </div>
+                    <div class="bm2-metric-tile">
+                        <div class="bm2-label">Chiều cao</div>
+                        <div id="bm2ChieuCao" class="bm2-value"
+                             th:text="${workspace.currentPatientBm2 != null and workspace.currentPatientBm2.chieuCao != null ? workspace.currentPatientBm2.chieuCao + ' cm' : '--'}">--</div>
+                    </div>
+                    <div class="bm2-metric-tile">
+                        <div class="bm2-label">Cân nặng</div>
+                        <div id="bm2CanNang" class="bm2-value"
+                             th:text="${workspace.currentPatientBm2 != null and workspace.currentPatientBm2.canNang != null ? workspace.currentPatientBm2.canNang + ' kg' : '--'}">--</div>
+                    </div>
+                    <div class="bm2-metric-tile">
+                        <div class="bm2-label">Nhịp tim</div>
+                        <div id="bm2NhipTim" class="bm2-value"
+                             th:text="${workspace.currentPatientBm2 != null and workspace.currentPatientBm2.nhipTim != null ? workspace.currentPatientBm2.nhipTim + ' l/p' : '--'}">--</div>
+                    </div>
+                    <div class="bm2-metric-tile">
+                        <div class="bm2-label">Ngày đo</div>
+                        <div id="bm2NgayCapNhat" class="bm2-value bm2-date"
+                             th:text="${workspace.currentPatientBm2 != null and workspace.currentPatientBm2.ngayDo != null ? #temporals.format(workspace.currentPatientBm2.ngayDo, 'dd/MM/yyyy') : '--'}">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="clinic-card exam-card">
+                <div class="card-head-row">
+                    <h2 class="card-heading">PHIẾU KHÁM BỆNH &amp; KÊ ĐƠN THUỐC (UC10, UC11 — BM4)</h2>
+                    <span id="examSavedBadge" class="status-tag tag-success hidden">✓ Đã lưu phiếu</span>
+                </div>
+
+                <div class="exam-meta-banner">
+                    <div class="exam-meta-row">
+                        <div>Mã phiếu: <strong id="metaMaPhieu">-- (Tự sinh khi lưu)</strong></div>
+                        <div>Ngày giờ khám: <strong id="metaNgayGioKham">--</strong></div>
+                    </div>
+                    <div class="exam-meta-row">
+                        <div>BN: <strong id="metaBenhNhan">--</strong></div>
+                        <div>Mã thẻ BH: <strong id="metaTheBh" class="text-primary">--</strong></div>
+                        <div>Khoa/BS: <strong id="metaKhoaBs" th:text="${workspace.tenChuyenKhoa + ' / ' + workspace.tenBacSiDayDu}">--</strong></div>
+                    </div>
+                </div>
+
+                <div class="exam-inputs-grid">
+                    <div class="field-group">
+                        <label for="inputTrieuChung">Triệu chứng lâm sàng:</label>
+                        <input type="text" id="inputTrieuChung" class="clinic-input"
+                               placeholder="Ví dụ: Sốt nhẹ 37.9°C, đau rát họng, ho khan 2 ngày"/>
+                    </div>
+                    <div class="field-group">
+                        <label for="inputChanDoan">Chẩn đoán <span class="req">(* bắt buộc - FR26)</span>:</label>
+                        <input type="text" id="inputChanDoan" class="clinic-input input-diagnosis"
+                               list="commonDiagnosesList" placeholder="Nhập kết luận chẩn đoán bệnh..."/>
+                        <datalist id="commonDiagnosesList">
+                            <option value="Viêm họng cấp"></option>
+                            <option value="Viêm mũi xoang cấp"></option>
+                            <option value="Viêm dạ dày cấp"></option>
+                            <option value="Cảm cúm thông thường"></option>
+                            <option value="Tăng huyết áp vô căn"></option>
+                            <option value="Rối loạn tiêu hóa"></option>
+                            <option value="Viêm da dị ứng"></option>
+                            <option value="Đau mỏi cơ xương khớp"></option>
+                            <option value="Khám định kỳ — Sức khỏe bình thường"></option>
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="prescription-toolbar">
+                    <div class="prescription-title-group">
+                        <span class="rx-heading">Đơn thuốc (BR09: Đủ 4 buổi bước 0.5 &amp; Trước/Sau ăn):</span>
+                        <label class="no-rx-checkbox">
+                            <input type="checkbox" id="chkKhongCoDon"/>
+                            <span>Không có đơn thuốc (UC10 Alt 3a)</span>
+                        </label>
+                    </div>
+
+                    <div class="medicine-search-box" id="medicineSearchBox">
+                        <input type="text" id="medicineSearchInput" class="clinic-input medicine-input"
+                               placeholder="🔍 Tìm tên thuốc đang sử dụng (< 1s)..." autocomplete="off"/>
+                        <button type="button" id="btnAddSelectedMedicine" class="btn-clinic btn-primary btn-sm">
+                            + Thêm
+                        </button>
+                        <div id="medicineDropdown" class="autocomplete-dropdown hidden"></div>
+                    </div>
+                </div>
+
+                <div class="rx-table-wrap" id="prescriptionSection">
+                    <table class="rx-table">
+                        <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Tên thuốc</th>
+                            <th>ĐVT</th>
+                            <th>SL</th>
+                            <th>Sáng</th>
+                            <th>Trưa</th>
+                            <th>Chiều</th>
+                            <th>Tối</th>
+                            <th>Trước/Sau ăn</th>
+                            <th>Xóa</th>
+                        </tr>
+                        </thead>
+                        <tbody id="prescriptionTableBody">
+                        <tr class="rx-empty-row">
+                            <td colspan="10">Chưa kê thuốc nào. Tìm thuốc ở ô trên để thêm hoặc tích "Không có đơn thuốc".</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="exam-footer-actions">
+                    <span class="hint-small">
+                        * BR08 &amp; BR20: Đóng băng đơn giá khám &amp; đơn giá thuốc tại thời điểm lập phiếu, tự động ghi NhatKyHeThong.
+                    </span>
+                    <div class="action-buttons-right">
+                        <button type="button" id="btnSaveExamOnly" class="btn-clinic btn-neutral"
+                                th:disabled="${workspace.currentPatient == null}">
+                            Lưu phiếu khám
+                        </button>
+                        <button type="button" id="btnSaveAndPrintBm4" class="btn-clinic btn-success"
+                                th:disabled="${workspace.currentPatient == null}">
+                            🖨 Lưu &amp; In phiếu (BM4)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal cảnh báo Flowchart 4 - Ex 2b (UC12-1a) -->
+    <div id="confirmSkipExamModal" class="clinic-modal-backdrop hidden" role="alertdialog" aria-modal="true">
+        <div class="clinic-modal clinic-modal-sm">
+            <div class="clinic-modal-header modal-warn-header">
+                <h3>⚠ Cảnh báo chưa lưu Phiếu khám bệnh (UC12 - Ex 2b)</h3>
+                <button type="button" class="modal-close-btn" id="btnCloseSkipModal">×</button>
+            </div>
+            <div class="clinic-modal-body">
+                <p id="confirmSkipMessage" class="modal-message-text">
+                    Bệnh nhân hiện tại chưa được lưu phiếu khám. Nếu chuyển lượt, hệ thống sẽ cập nhật thành 'Vắng mặt'.
+                </p>
+            </div>
+            <div class="clinic-modal-footer">
+                <button type="button" class="btn-clinic btn-neutral" id="btnCancelSkip">Quay lại lập phiếu</button>
+                <button type="button" class="btn-clinic btn-danger" id="btnConfirmSkipAndCallNext">
+                    Chuyển 'Vắng mặt' &amp; Gọi STT tiếp theo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Lỗi kết nối CSDL (UC09 Ex 2a) -->
+    <div id="clinicDbErrorModal" class="clinic-modal-backdrop" th:if="${dbError}" role="alertdialog" aria-modal="true">
+        <div class="clinic-modal clinic-modal-sm">
+            <div class="clinic-modal-header modal-danger-header">
+                <h3>⚠ Mất kết nối cơ sở dữ liệu (UC09)</h3>
+            </div>
+            <div class="clinic-modal-body">
+                <p class="modal-message-text" th:text="${dbErrorMessage}">Mất kết nối cơ sở dữ liệu.</p>
+            </div>
+            <div class="clinic-modal-footer">
+                <button type="button" class="btn-clinic btn-primary" onclick="window.location.reload()">
+                    ↻ Tải lại danh sách chờ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup M05b (Read-only): Lịch sử khám bệnh & Diễn biến BM2 -->
+    <th:block th:replace="~{clinic/m05b-history-modal :: historyModal}"></th:block>
+
+    <script th:src="@{/webjars/sockjs-client/1.5.1/sockjs.min.js}"></script>
+    <script th:src="@{/webjars/stomp-websocket/2.3.4/stomp.min.js}"></script>
+    <script th:src="@{/js/websocket-queue.js}"></script>
+    <script th:inline="javascript">
+        window.INITIAL_CLINIC_WORKSPACE = /*[[${workspace}]]*/ null;
+    </script>
+    <script th:src="@{/js/clinic-m05.js}"></script>
 </section>
 </body>
 </html>
