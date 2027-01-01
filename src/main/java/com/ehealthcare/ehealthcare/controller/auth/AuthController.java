@@ -36,24 +36,7 @@ public class AuthController {
         return "auth/access-denied";
     }
 
-    // --- 3 route khung tạm để kiểm chứng phân quyền UC16 (TV2, TV3, TV4 sẽ thay bằng Controller nghiệp vụ thật) ---
-    @GetMapping("/admin/patients")
-    public String adminPatientsPlaceholder(Model model) {
-        model.addAttribute("pageTitle", "Hồ sơ Bệnh nhân & Thẻ Bảo hiểm (M09a)");
-        model.addAttribute("moduleName", "Phân hệ Quản lý & Hệ thống (PKG01)");
-        model.addAttribute("showSidebar", true);
-        model.addAttribute("activeMenu", "patients");
-        return "admin/patients";
-    }
-
-    @GetMapping("/clinic")
-    public String clinicPlaceholder(Model model) {
-        model.addAttribute("pageTitle", "Phòng khám Bác sĩ (M05a)");
-        model.addAttribute("moduleName", "Phân hệ Khám bệnh & Kê đơn (PKG03)");
-        model.addAttribute("showSidebar", false);
-        return "clinic/index";
-    }
-
+    // --- Route khung tạm cho PKG04 (TV3 sẽ thay bằng Controller nghiệp vụ thật; /admin/patients & /clinic đã do TV1 & TV2 đảm nhiệm) ---
     @GetMapping("/pharmacy")
     public String pharmacyPlaceholder(Model model) {
         model.addAttribute("pageTitle", "Quầy phát thuốc & Thu ngân (M06a)");

@@ -1,10 +1,221 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/base}">
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <link rel="stylesheet" th:href="@{/css/patient.css}"/>
+    <script th:src="@{/js/patient-validation.js}" defer></script>
+</head>
 <body>
-<section layout:fragment="content">
-    <div class="card">
-        <h2>M09a - Quản lý Hồ sơ Bệnh nhân &amp; Thẻ Bảo hiểm</h2>
-        <p style="margin-top:8px; color:#475569;">Đăng nhập thành công với vai trò Nhân viên quản lý (PKG01).</p>
+<section layout:fragment="content" class="staff-page patient-m09a">
+    <div class="page-head-row">
+        <h1 class="page-title">Quản lý Bệnh nhân, Cấp thẻ BH (BM1) &amp; Chỉ số sức khỏe (BM2)</h1>
+        <div class="date-chip">
+            Ngày: <strong th:text="${#temporals.format(todayDate, 'dd/MM/yyyy')}">30/11/2026</strong>
+        </div>
+    </div>
+
+    <div class="module-tabs">
+        <a th:href="@{/admin/patients}" class="module-tab active">
+            Tab 1: Hồ sơ BN, Cấp thẻ BH (BM1) &amp; Chỉ số ban đầu (BM2 - UC01)
+        </a>
+        <a th:href="@{/admin/health-records(maBenhNhan=${patientForm.maBenhNhan})}" class="module-tab">
+            Tab 2: Hồ sơ Sức khỏe định kỳ (BM2 - UC02)
+        </a>
+    </div>
+
+    <div class="alert-banner alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+    <div class="alert-banner alert-danger" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+    <div id="clientValidationAlert" class="alert-banner alert-danger hidden"></div>
+
+    <form th:action="@{/admin/patients}" method="get" class="search-bar-row">
+        <input type="text" name="keyword" th:value="${keyword}" class="form-control search-input"
+               placeholder="Tìm theo Mã thẻ từ, Mã BN, Họ tên hoặc SĐT..."/>
+        <button type="submit" class="btn-staff btn-primary">🔍 Tìm kiếm</button>
+        <a th:if="${keyword != null and !keyword.isEmpty()}" th:href="@{/admin/patients}"
+           class="btn-staff btn-neutral">Xóa lọc</a>
+    </form>
+
+    <div class="card-panel">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Mã thẻ từ</th>
+                    <th>Họ tên</th>
+                    <th>SĐT BN / Người nhà</th>
+                    <th>Loại BH</th>
+                    <th>Ngày cấp thẻ</th>
+                    <th>Trạng thái</th>
+                    <th class="text-right">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${patients}"
+                    th:classappend="${patientForm.maBenhNhan != null and patientForm.maBenhNhan == p.maBenhNhan} ? ' row-selected' : ''">
+                    <td><strong th:text="${p.maTheTu}">BH-2026-00412</strong></td>
+                    <td th:text="${p.hoTen}">Nguyễn Văn A</td>
+                    <td>
+                        <span th:text="${p.sdtBenhNhan}">0912345678</span> /
+                        <span th:text="${p.sdtNguoiNha}">0987654321</span>
+                    </td>
+                    <td><span class="badge-pill badge-primary" th:text="${p.tenLoaiBH}">Loại 2</span></td>
+                    <td th:text="${p.ngayCap != null ? #temporals.format(p.ngayCap, 'dd/MM/yyyy') : '--'}">10/01/2026</td>
+                    <td>
+                        <span class="badge-pill"
+                              th:classappend="${p.trangThaiThe == 'Đang hiệu lực' and !p.cardExpired} ? ' badge-success' : ' badge-danger'"
+                              th:text="${p.cardExpired ? 'Hết hạn' : p.trangThaiThe}">Đang hiệu lực</span>
+                    </td>
+                    <td class="text-right action-cell">
+                        <a th:href="@{/admin/patients(editId=${p.maBenhNhan},keyword=${keyword})}"
+                           class="btn-mini btn-outline-primary">Chọn / Sửa</a>
+                        <a th:href="@{/admin/health-records(maBenhNhan=${p.maBenhNhan})}"
+                           class="btn-mini btn-outline-success">BM2</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(patients)}">
+                    <td colspan="7" class="empty-row">Chưa có hồ sơ bệnh nhân nào phù hợp.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card-panel detail-form-panel">
+        <div class="panel-header-row">
+            <h2 class="panel-title">
+                <span th:text="${isEditMode} ? 'Cập nhật Hồ sơ BN & Chuyển đổi gói BH (UC01 Alt 3a)' : 'Chi tiết Hồ sơ BN (BM1) & Chỉ số sức khỏe ban đầu (BM2)'">
+                    Chi tiết Hồ sơ BN (BM1) &amp; Chỉ số sức khỏe ban đầu (BM2)
+                </span>
+            </h2>
+            <span class="br-warning-note">(*) BR01: Bắt buộc SĐT BN &amp; SĐT người nhà</span>
+        </div>
+
+        <form th:action="@{/admin/patients/save}" th:object="${patientForm}" method="post"
+              id="patientCardForm" th:attr="data-edit-mode=${isEditMode}">
+            <input type="hidden" th:field="*{maBenhNhan}"/>
+
+            <div class="form-grid grid-4">
+                <div class="form-group">
+                    <label for="maTheTu">Mã thẻ từ <span class="hint-text">(để trống tự sinh)</span>:</label>
+                    <input type="text" id="maTheTu" th:field="*{maTheTu}" class="form-control"
+                           th:readonly="${isEditMode}" placeholder="BH-2026-00001"/>
+                </div>
+                <div class="form-group">
+                    <label for="hoTen">Họ tên <span class="req">*</span>:</label>
+                    <input type="text" id="hoTen" th:field="*{hoTen}" class="form-control" required placeholder="Nguyễn Văn A"/>
+                </div>
+                <div class="form-group">
+                    <label for="ngaySinh">Ngày sinh <span class="req">*</span>:</label>
+                    <input type="date" id="ngaySinh" th:field="*{ngaySinh}" class="form-control" required/>
+                </div>
+                <div class="form-group">
+                    <label for="gioiTinh">Giới tính <span class="req">*</span>:</label>
+                    <select id="gioiTinh" th:field="*{gioiTinh}" class="form-control" required>
+                        <option value="Nam">Nam</option>
+                        <option value="Nữ">Nữ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid grid-3-wide">
+                <div class="form-group">
+                    <label for="diaChi">Địa chỉ nhà <span class="req">*</span>:</label>
+                    <input type="text" id="diaChi" th:field="*{diaChi}" class="form-control" required
+                           placeholder="55 Giải Phóng, Hai Bà Trưng, Hà Nội"/>
+                </div>
+                <div class="form-group">
+                    <label for="sdtBenhNhan">SĐT bệnh nhân <span class="req">*</span>:</label>
+                    <input type="tel" id="sdtBenhNhan" th:field="*{sdtBenhNhan}" class="form-control" required
+                           pattern="0[0-9]{9,10}" placeholder="0912345678"/>
+                </div>
+                <div class="form-group">
+                    <label for="sdtNguoiNha">SĐT người nhà <span class="req">*</span>:</label>
+                    <input type="tel" id="sdtNguoiNha" th:field="*{sdtNguoiNha}" class="form-control" required
+                           pattern="0[0-9]{9,10}" placeholder="0987654321"/>
+                </div>
+            </div>
+
+            <div class="form-grid grid-4">
+                <div class="form-group">
+                    <label>Loại bảo hiểm <span class="req">*</span>:</label>
+                    <div class="radio-group-inline">
+                        <label th:each="pkg : ${insurancePackages}" class="radio-pill" th:title="${pkg.tenLoaiBH}">
+                            <input type="radio" th:field="*{maLoaiBH}" th:value="${pkg.maLoaiBH}" required/>
+                            <span th:text="${pkg.maLoaiBH}">BH1</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="ngayCap">Ngày cấp thẻ <span class="req">*</span>:</label>
+                    <input type="date" id="ngayCap" th:field="*{ngayCap}" class="form-control" required/>
+                </div>
+                <div class="form-group">
+                    <label for="ngayHetHan">Ngày hết hạn <span class="req">*</span>:</label>
+                    <input type="date" id="ngayHetHan" th:field="*{ngayHetHan}" class="form-control" required/>
+                </div>
+                <div class="form-group">
+                    <label for="trangThaiThe">Trạng thái thẻ:</label>
+                    <select id="trangThaiThe" th:field="*{trangThaiThe}" class="form-control">
+                        <option value="Đang hiệu lực">Đang hiệu lực</option>
+                        <option value="Hết hiệu lực">Hết hiệu lực</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid grid-5 bm2-initial-row">
+                <div class="form-group">
+                    <label for="nhomMau"><span th:if="${isEditMode}">🔒 </span>Nhóm máu (BM2) <span class="req">*</span>:</label>
+                    <select id="nhomMau" th:field="*{nhomMau}" class="form-control" th:disabled="${isEditMode}" required>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="AB">AB</option>
+                        <option value="O">O</option>
+                    </select>
+                    <input th:if="${isEditMode}" type="hidden" th:field="*{nhomMau}"/>
+                </div>
+                <div class="form-group">
+                    <label for="yeuToRh"><span th:if="${isEditMode}">🔒 </span>Yếu tố Rh <span class="req">*</span>:</label>
+                    <select id="yeuToRh" th:field="*{yeuToRh}" class="form-control" th:disabled="${isEditMode}" required>
+                        <option value="Rh+">Rh+</option>
+                        <option value="Rh-">Rh-</option>
+                    </select>
+                    <input th:if="${isEditMode}" type="hidden" th:field="*{yeuToRh}"/>
+                </div>
+                <div class="form-group">
+                    <label for="canNang">Cân nặng (kg) <span class="req" th:if="${!isEditMode}">*</span>:</label>
+                    <input type="number" step="0.1" min="2" max="300" id="canNang" th:field="*{canNang}"
+                           class="form-control" th:readonly="${isEditMode}" th:required="${!isEditMode}" placeholder="68"/>
+                </div>
+                <div class="form-group">
+                    <label for="chieuCao">Chiều cao (cm) <span class="req" th:if="${!isEditMode}">*</span>:</label>
+                    <input type="number" step="0.1" min="30" max="250" id="chieuCao" th:field="*{chieuCao}"
+                           class="form-control" th:readonly="${isEditMode}" th:required="${!isEditMode}" placeholder="172"/>
+                </div>
+                <div class="form-group">
+                    <label for="nhipTim">Nhịp tim (l/p) <span class="req" th:if="${!isEditMode}">*</span>:</label>
+                    <input type="number" step="1" min="30" max="250" id="nhipTim" th:field="*{nhipTim}"
+                           class="form-control" th:readonly="${isEditMode}" th:required="${!isEditMode}" placeholder="74"/>
+                </div>
+            </div>
+
+            <div class="form-footer-bar">
+                <span class="hint-text" th:if="${isEditMode}">
+                    * Nhóm máu, Yếu tố Rh khóa cứng theo BR16. Để cập nhật chỉ số sức khỏe năm mới, chuyển sang Tab 2 (M09b).
+                </span>
+                <span class="hint-text" th:if="${!isEditMode}">
+                    * Transaction lưu đồng thời 3 bảng (BenhNhan, TheBaoHiem, HoSoSucKhoe) trong 1 giao dịch nguyên tử.
+                </span>
+                <div class="form-actions">
+                    <a th:href="@{/admin/patients}" class="btn-staff btn-neutral">Nhập mới</a>
+                    <button type="submit" class="btn-staff btn-success"
+                            th:text="${isEditMode} ? 'Lưu cập nhật & Đổi gói BH' : 'Lưu & Cấp thẻ'">
+                        Lưu &amp; Cấp thẻ
+                    </button>
+                </div>
+            </div>
+        </form>
     </div>
 </section>
 </body>

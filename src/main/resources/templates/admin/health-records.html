@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <link rel="stylesheet" th:href="@{/css/patient.css}"/>
+    <script th:src="@{/js/patient-validation.js}" defer></script>
+</head>
+<body>
+<section layout:fragment="content" class="staff-page patient-m09b">
+    <div class="page-head-row">
+        <h1 class="page-title">Quản lý Hồ sơ Sức khỏe định kỳ hằng năm (BM2 - UC02)</h1>
+        <div class="date-chip">
+            Ngày: <strong th:text="${#temporals.format(todayDate, 'dd/MM/yyyy')}">30/11/2026</strong>
+        </div>
+    </div>
+
+    <div class="module-tabs">
+        <a th:href="@{/admin/patients(editId=${selectedPatient != null ? selectedPatient.maBenhNhan : null})}"
+           class="module-tab">
+            Tab 1: Hồ sơ BN, Cấp thẻ BH (BM1) &amp; Chỉ số ban đầu (BM2 - UC01)
+        </a>
+        <a th:href="@{/admin/health-records}" class="module-tab active">
+            Tab 2: Hồ sơ Sức khỏe định kỳ (BM2 - UC02)
+        </a>
+    </div>
+
+    <div class="alert-banner alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+    <div class="alert-banner alert-danger" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+    <div id="clientValidationAlert" class="alert-banner alert-danger hidden"></div>
+
+    <form th:action="@{/admin/health-records}" method="get" class="search-bar-row">
+        <input type="text" name="keyword" th:value="${keyword}" class="form-control search-input"
+               placeholder="Nhập Mã thẻ bảo hiểm, Họ tên hoặc SĐT bệnh nhân..."/>
+        <button type="submit" class="btn-staff btn-primary">🔍 Tra cứu hồ sơ</button>
+
+        <select name="maBenhNhan" class="form-control quick-patient-select" onchange="this.form.submit()"
+                aria-label="Chọn nhanh bệnh nhân">
+            <option value="">-- Chọn nhanh bệnh nhân --</option>
+            <option th:each="p : ${patients}"
+                    th:value="${p.maBenhNhan}"
+                    th:selected="${selectedPatient != null and selectedPatient.maBenhNhan == p.maBenhNhan}"
+                    th:text="${p.maTheTu + ' — ' + p.hoTen}">BH-2026-00412 — Nguyễn Văn A</option>
+        </select>
+    </form>
+
+    <th:block th:if="${selectedPatient != null}">
+        <div class="card-panel locked-info-panel">
+            <div class="panel-header-row">
+                <h2 class="panel-title">Thông tin bệnh nhân &amp; Chỉ số cố định (BR16 — Khóa không ghi đè)</h2>
+                <span class="badge-pill badge-primary">
+                    🔒 Nhóm máu: <strong th:text="${selectedPatient.nhomMau + ' (' + selectedPatient.yeuToRh + ')'}">O (Rh+)</strong>
+                </span>
+            </div>
+
+            <div class="form-grid grid-5">
+                <div class="form-group">
+                    <label>Mã thẻ BH</label>
+                    <input type="text" class="form-control locked-input" th:value="${selectedPatient.maTheTu}" readonly/>
+                </div>
+                <div class="form-group">
+                    <label>Họ tên</label>
+                    <input type="text" class="form-control locked-input" th:value="${selectedPatient.hoTen}" readonly/>
+                </div>
+                <div class="form-group">
+                    <label>Giới tính</label>
+                    <input type="text" class="form-control locked-input" th:value="${selectedPatient.gioiTinh}" readonly/>
+                </div>
+                <div class="form-group">
+                    <label>Nhóm máu</label>
+                    <div class="locked-field-wrap">
+                        <span class="lock-icon" aria-hidden="true">🔒</span>
+                        <input type="text" class="form-control locked-input" th:value="${selectedPatient.nhomMau}" readonly/>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Yếu tố Rh</label>
+                    <div class="locked-field-wrap">
+                        <span class="lock-icon" aria-hidden="true">🔒</span>
+                        <input type="text" class="form-control locked-input" th:value="${selectedPatient.yeuToRh}" readonly/>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-panel">
+            <div class="panel-header-row">
+                <h2 class="panel-title">Lịch sử chỉ số sức khỏe định kỳ qua các năm (BM2)</h2>
+                <span class="hint-text">Dữ liệu các năm trước được lưu trữ nguyên vẹn (FR06)</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Năm khám</th>
+                        <th>Ngày đo</th>
+                        <th>Chiều cao (cm)</th>
+                        <th>Cân nặng (kg)</th>
+                        <th>Nhịp tim (l/p)</th>
+                        <th>Ghi chú</th>
+                        <th>Người cập nhật</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${healthHistory}">
+                        <td><strong th:text="${h.namCapNhat}">2026</strong></td>
+                        <td th:text="${h.ngayDo != null ? #temporals.format(h.ngayDo, 'dd/MM/yyyy') : '--'}">10/01/2026</td>
+                        <td th:text="${h.chieuCao}">172</td>
+                        <td th:text="${h.canNang}">68</td>
+                        <td th:text="${h.nhipTim}">74</td>
+                        <td th:text="${h.ghiChu}">Định kỳ năm 2026</td>
+                        <td th:text="${h.nguoiCapNhat}">Phạm Minh Khoa</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(healthHistory)}">
+                        <td colspan="7" class="empty-row">Chưa có bản ghi chỉ số sức khỏe nào cho bệnh nhân này.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-panel add-bm2-panel">
+            <div class="panel-header-row">
+                <h2 class="panel-title">+ Thêm bản ghi sức khỏe định kỳ năm mới (không ghi đè dữ liệu cũ — FR06)</h2>
+                <span class="hint-text">Ngưỡng sinh lý: Cao 30–250 cm · Nặng 2–300 kg · Nhịp tim 30–250 l/p</span>
+            </div>
+
+            <form th:action="@{/admin/health-records/save}" th:object="${healthForm}" method="post"
+                  id="annualHealthForm">
+                <input type="hidden" th:field="*{maBenhNhan}"/>
+
+                <div class="form-grid grid-5">
+                    <div class="form-group">
+                        <label>Nhóm máu / Rh</label>
+                        <div class="locked-field-wrap">
+                            <span class="lock-icon" aria-hidden="true">🔒</span>
+                            <input type="text" class="form-control locked-input"
+                                   th:value="${selectedPatient.nhomMau + ' (' + selectedPatient.yeuToRh + ')'}" readonly/>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="bm2NamKham">Năm khám <span class="req">*</span>:</label>
+                        <input type="number" id="bm2NamKham" th:field="*{namCapNhat}" class="form-control"
+                               min="1900" max="2100" required/>
+                    </div>
+                    <div class="form-group">
+                        <label for="bm2ChieuCao">Chiều cao (cm) <span class="req">*</span>:</label>
+                        <input type="number" step="0.1" min="30" max="250" id="bm2ChieuCao"
+                               th:field="*{chieuCao}" class="form-control" required placeholder="172"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="bm2CanNang">Cân nặng (kg) <span class="req">*</span>:</label>
+                        <input type="number" step="0.1" min="2" max="300" id="bm2CanNang"
+                               th:field="*{canNang}" class="form-control" required placeholder="69"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="bm2NhipTim">Nhịp tim (l/p) <span class="req">*</span>:</label>
+                        <input type="number" step="1" min="30" max="250" id="bm2NhipTim"
+                               th:field="*{nhipTim}" class="form-control" required placeholder="72"/>
+                    </div>
+                </div>
+
+                <div class="form-grid grid-2">
+                    <div class="form-group">
+                        <label for="bm2NgayGhiNhan">Ngày đo:</label>
+                        <input type="date" id="bm2NgayGhiNhan" th:field="*{ngayDo}" class="form-control" required/>
+                    </div>
+                    <div class="form-group">
+                        <label for="bm2GhiChu">Ghi chú đợt khám định kỳ:</label>
+                        <input type="text" id="bm2GhiChu" th:field="*{ghiChu}" class="form-control"
+                               placeholder="Định kỳ năm 2026"/>
+                    </div>
+                </div>
+
+                <div class="optional-contact-box">
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="toggleContactUpdate" th:field="*{capNhatLienHe}"/>
+                        <span>Cập nhật đồng thời Địa chỉ / Số điện thoại liên hệ của bệnh nhân (UC02 Alt 3b)</span>
+                    </label>
+
+                    <div id="contactUpdateFields" class="form-grid grid-3-wide hidden">
+                        <div class="form-group">
+                            <label for="altDiaChi">Địa chỉ nhà:</label>
+                            <input type="text" id="altDiaChi" th:field="*{diaChi}" class="form-control"/>
+                        </div>
+                        <div class="form-group">
+                            <label for="altSdtBn">SĐT bệnh nhân <span class="req">*</span>:</label>
+                            <input type="tel" id="altSdtBn" th:field="*{sdtBenhNhan}" class="form-control" pattern="0[0-9]{9,10}"/>
+                        </div>
+                        <div class="form-group">
+                            <label for="altSdtNguoiNha">SĐT người nhà <span class="req">*</span>:</label>
+                            <input type="tel" id="altSdtNguoiNha" th:field="*{sdtNguoiNha}" class="form-control" pattern="0[0-9]{9,10}"/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-footer-bar">
+                    <span class="hint-text">Hệ thống tạo bản ghi mới kèm ngày đo &amp; nhân viên thực hiện.</span>
+                    <button type="submit" class="btn-staff btn-success">Lưu bản ghi mới</button>
+                </div>
+            </form>
+        </div>
+    </th:block>
+
+    <div class="card-panel empty-state-panel" th:if="${selectedPatient == null}">
+        <p>Chưa có dữ liệu bệnh nhân để hiển thị. Vui lòng tạo hồ sơ ở Tab 1 hoặc nhập từ khóa tìm kiếm phía trên.</p>
+    </div>
+</section>
+</body>
+</html>

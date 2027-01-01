@@ -1,0 +1,945 @@
+/* ============================================================================
+   eHealthCare — Phân hệ Kiosk cảm ứng tự phục vụ (PKG02: M01–M04, BM3)
+   Tuân thủ UI Style Guide 3.1 (Báo cáo Chương 3):
+   - Primary #2563EB / #EFF6FF | Success #16A34A / #DCFCE7
+   - Warning #D97706 / #FEF3C7 | Danger #DC2626 / #FEE2E2 | Neutral #475569 / #F1F5F9
+   - Nút bấm cảm ứng chiều cao 56–80px, tối đa 2 cột nút lớn cho người cao tuổi
+   ============================================================================ */
+
+:root {
+    --ehc-primary: #2563EB;
+    --ehc-primary-bg: #EFF6FF;
+    --ehc-primary-dark: #1D4ED8;
+    --ehc-success: #16A34A;
+    --ehc-success-bg: #DCFCE7;
+    --ehc-warning: #D97706;
+    --ehc-warning-bg: #FEF3C7;
+    --ehc-danger: #DC2626;
+    --ehc-danger-bg: #FEE2E2;
+    --ehc-neutral: #475569;
+    --ehc-neutral-bg: #F1F5F9;
+    --ehc-border: #CBD5E1;
+    --ehc-text: #0F172A;
+    --ehc-white: #FFFFFF;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body.kiosk-body {
+    font-family: "Inter", "Segoe UI", Arial, sans-serif;
+    background: var(--ehc-neutral-bg);
+    color: var(--ehc-text);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+
+.kiosk-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 1280px;
+    margin: 0 auto;
+    background: var(--ehc-white);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+/* Header cố định */
+.kiosk-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    background: var(--ehc-white);
+    border-bottom: 2px solid var(--ehc-border);
+    gap: 16px;
+}
+
+.kiosk-brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.kiosk-logo {
+    width: 60px;
+    height: 46px;
+    border-radius: 10px;
+    background: var(--ehc-primary);
+    color: var(--ehc-white);
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.5px;
+}
+
+.kiosk-hospital-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.kiosk-hospital-sub {
+    font-size: 14px;
+    color: var(--ehc-neutral);
+    margin-top: 2px;
+}
+
+.kiosk-status-meta {
+    text-align: right;
+}
+
+.kiosk-clock {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ehc-text);
+}
+
+.kiosk-shift-badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--ehc-primary-bg);
+    color: var(--ehc-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+/* Main workspace */
+.kiosk-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 28px;
+}
+
+.kiosk-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Nút bấm cảm ứng lớn (56–80px) */
+.btn-kiosk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 60px;
+    padding: 0 28px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-kiosk:active {
+    transform: scale(0.98);
+}
+
+.btn-kiosk:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-kiosk-primary {
+    background: var(--ehc-primary);
+    color: var(--ehc-white);
+}
+
+.btn-kiosk-primary:hover {
+    background: var(--ehc-primary-dark);
+}
+
+.btn-kiosk-success {
+    background: var(--ehc-success);
+    color: var(--ehc-white);
+}
+
+.btn-kiosk-success:hover {
+    background: #15803D;
+}
+
+.btn-kiosk-danger {
+    background: var(--ehc-danger);
+    color: var(--ehc-white);
+}
+
+.btn-kiosk-danger-outline {
+    background: var(--ehc-danger-bg);
+    color: var(--ehc-danger);
+    border-color: #FCA5A5;
+}
+
+.btn-kiosk-danger-outline:hover {
+    background: #FECACA;
+}
+
+.btn-kiosk-neutral {
+    background: var(--ehc-neutral-bg);
+    color: var(--ehc-text);
+    border-color: var(--ehc-border);
+}
+
+.btn-kiosk-subtle {
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px dashed var(--ehc-border);
+    background: var(--ehc-neutral-bg);
+    color: var(--ehc-neutral);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-kiosk-subtle:hover {
+    background: #E2E8F0;
+    color: var(--ehc-text);
+}
+
+/* Status pills */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status-success {
+    background: var(--ehc-success-bg);
+    color: var(--ehc-success);
+    border: 1px solid #86EFAC;
+}
+
+.status-primary {
+    background: var(--ehc-primary-bg);
+    color: var(--ehc-primary);
+    border: 1px solid #93C5FD;
+}
+
+.status-neutral {
+    background: var(--ehc-neutral-bg);
+    color: var(--ehc-neutral);
+    border: 1px solid var(--ehc-border);
+}
+
+/* ================= M01: Quét thẻ ================= */
+.kiosk-m01 {
+    justify-content: space-between;
+}
+
+.m01-center-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 20px;
+    padding: 20px;
+}
+
+.card-reader-visual {
+    width: 320px;
+    padding: 28px 24px 18px;
+    border: 3px solid var(--ehc-primary);
+    border-radius: 18px;
+    background: var(--ehc-primary-bg);
+    cursor: pointer;
+}
+
+.card-reader-slot {
+    height: 110px;
+    border-radius: 12px;
+    background: var(--ehc-white);
+    border: 2px dashed var(--ehc-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    position: relative;
+}
+
+.card-reader-chip {
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: var(--ehc-primary);
+    color: var(--ehc-white);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 1px;
+}
+
+.card-reader-wave {
+    width: 56px;
+    height: 8px;
+    border-radius: 999px;
+    background: #93C5FD;
+    animation: readerPulse 1.6s infinite ease-in-out;
+}
+
+@keyframes readerPulse {
+    0%, 100% { opacity: 0.35; transform: scaleX(0.85); }
+    50% { opacity: 1; transform: scaleX(1.1); }
+}
+
+.card-reader-caption {
+    margin-top: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ehc-neutral);
+}
+
+.kiosk-hero-title {
+    font-size: 38px;
+    font-weight: 800;
+    color: var(--ehc-text);
+    letter-spacing: 0.4px;
+}
+
+.kiosk-hero-subtitle {
+    font-size: 20px;
+    color: var(--ehc-neutral);
+}
+
+.kiosk-steps-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.kiosk-step-pill {
+    padding: 14px 22px;
+    border-radius: 10px;
+    border: 2px solid var(--ehc-border);
+    background: var(--ehc-neutral-bg);
+    color: var(--ehc-neutral);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.kiosk-step-pill.active {
+    border-color: var(--ehc-primary);
+    background: var(--ehc-primary-bg);
+    color: var(--ehc-primary);
+    font-weight: 800;
+}
+
+.sr-only-form {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* ================= M02: Lời chào & Chuyên khoa ================= */
+.greeting-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 20px 24px;
+    border-radius: 14px;
+    background: var(--ehc-primary-bg);
+    border: 2px solid #BFDBFE;
+}
+
+.greeting-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.greeting-sep {
+    margin: 0 8px;
+    color: var(--ehc-neutral);
+}
+
+.greeting-sub {
+    margin-top: 6px;
+    font-size: 16px;
+    color: var(--ehc-neutral);
+}
+
+.kiosk-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.kiosk-section-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.kiosk-section-hint {
+    font-size: 14px;
+    color: var(--ehc-neutral);
+}
+
+/* Tối đa 2 cột nút lớn */
+.specialty-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.specialty-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 84px;
+    padding: 18px 22px;
+    border-radius: 14px;
+    border: 2px solid var(--ehc-border);
+    background: var(--ehc-white);
+    text-decoration: none;
+    color: var(--ehc-text);
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.specialty-card:hover,
+.specialty-card:focus {
+    border-color: var(--ehc-primary);
+    background: var(--ehc-primary-bg);
+    outline: none;
+}
+
+.specialty-card:active {
+    transform: scale(0.99);
+}
+
+.specialty-card-muted {
+    background: #F8FAFC;
+    border-style: dashed;
+}
+
+.specialty-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.specialty-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: var(--ehc-primary-bg);
+    color: var(--ehc-primary);
+    font-size: 24px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.specialty-name {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.specialty-doctors {
+    font-size: 15px;
+    margin-top: 4px;
+}
+
+.text-primary-bold {
+    color: var(--ehc-primary);
+    font-weight: 700;
+}
+
+.text-muted {
+    color: var(--ehc-neutral);
+}
+
+.specialty-fee-box {
+    text-align: right;
+}
+
+.specialty-fee {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.specialty-fee-label {
+    font-size: 13px;
+    color: var(--ehc-neutral);
+}
+
+/* ================= M03: Chọn bác sĩ đang trực ================= */
+.m03-context-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: var(--ehc-neutral-bg);
+    border: 1px solid var(--ehc-border);
+    font-size: 17px;
+}
+
+.m03-context-badges {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.doctor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.doctor-card {
+    display: grid;
+    grid-template-columns: 1.4fr auto auto;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+    border-radius: 14px;
+    border: 2px solid var(--ehc-border);
+    background: var(--ehc-white);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.doctor-card.queue-updated-pulse {
+    border-color: var(--ehc-primary);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+}
+
+.doctor-identity {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.doctor-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    background: var(--ehc-primary-bg);
+    border: 2px solid #93C5FD;
+    color: var(--ehc-primary);
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.doctor-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.doctor-room {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ehc-primary);
+    margin-top: 3px;
+}
+
+.doctor-shift {
+    font-size: 14px;
+    color: var(--ehc-neutral);
+    margin-top: 2px;
+}
+
+.doctor-metrics {
+    display: flex;
+    gap: 14px;
+}
+
+.metric-box {
+    min-width: 140px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    text-align: center;
+    border: 2px solid transparent;
+}
+
+.metric-current {
+    background: var(--ehc-primary-bg);
+    border-color: #93C5FD;
+    color: var(--ehc-primary);
+}
+
+.metric-waiting {
+    background: var(--ehc-warning-bg);
+    border-color: #FCD34D;
+    color: var(--ehc-warning);
+}
+
+.metric-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+}
+
+.metric-value {
+    font-size: 24px;
+    font-weight: 800;
+    margin-top: 4px;
+}
+
+/* ================= M04: Phiếu số thứ tự BM3 ================= */
+.kiosk-m04 {
+    align-items: center;
+    justify-content: center;
+}
+
+.bm3-ticket-card {
+    width: 100%;
+    max-width: 680px;
+    background: var(--ehc-white);
+    border: 2px solid var(--ehc-border);
+    border-radius: 18px;
+    padding: 30px 34px;
+    text-align: center;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.bm3-success-pill {
+    display: inline-block;
+    padding: 8px 20px;
+    border-radius: 999px;
+    background: var(--ehc-success-bg);
+    color: var(--ehc-success);
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.bm3-title {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.bm3-hospital-sub {
+    font-size: 15px;
+    color: var(--ehc-neutral);
+    margin-top: 4px;
+}
+
+.bm3-stt-box {
+    margin: 22px 0;
+    padding: 20px;
+    border-radius: 14px;
+    background: var(--ehc-primary-bg);
+    border: 2px solid #93C5FD;
+}
+
+.bm3-stt-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ehc-neutral);
+}
+
+.bm3-stt-number {
+    font-size: 46px;
+    font-weight: 900;
+    color: var(--ehc-primary);
+    margin-top: 4px;
+}
+
+.bm3-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    margin-bottom: 18px;
+}
+
+.bm3-info-table th,
+.bm3-info-table td {
+    padding: 12px 8px;
+    border-bottom: 1px dashed var(--ehc-border);
+    font-size: 17px;
+}
+
+.bm3-info-table th {
+    color: var(--ehc-neutral);
+    font-weight: 600;
+    width: 38%;
+}
+
+.bm3-info-table td {
+    text-align: right;
+    font-weight: 700;
+    color: var(--ehc-text);
+}
+
+.bm3-doctor-highlight {
+    color: var(--ehc-primary) !important;
+}
+
+.bm3-note-box {
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--ehc-neutral-bg);
+    color: var(--ehc-neutral);
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 22px;
+}
+
+.bm3-actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+/* Footer & Alerts */
+.kiosk-footer {
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid var(--ehc-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.kiosk-footer-note {
+    font-size: 14px;
+    color: var(--ehc-neutral);
+}
+
+.kiosk-inline-alert {
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.alert-warning {
+    background: var(--ehc-warning-bg);
+    color: #92400E;
+    border: 1px solid #FCD34D;
+}
+
+.alert-danger {
+    background: var(--ehc-danger-bg);
+    color: var(--ehc-danger);
+    border: 1px solid #FCA5A5;
+}
+
+.kiosk-empty-state {
+    padding: 36px;
+    text-align: center;
+    border-radius: 14px;
+    background: var(--ehc-neutral-bg);
+    font-size: 18px;
+    color: var(--ehc-neutral);
+}
+
+/* Modal overlay (chuẩn 3.1.1) */
+.kiosk-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+}
+
+.kiosk-modal-backdrop.hidden {
+    display: none;
+}
+
+.kiosk-modal {
+    width: 100%;
+    max-width: 580px;
+    background: var(--ehc-white);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+}
+
+.kiosk-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    background: var(--ehc-neutral-bg);
+    border-bottom: 1px solid var(--ehc-border);
+}
+
+.kiosk-modal-danger .kiosk-modal-header {
+    background: var(--ehc-danger-bg);
+    color: var(--ehc-danger);
+}
+
+.kiosk-modal-warning .kiosk-modal-header {
+    background: var(--ehc-warning-bg);
+    color: #92400E;
+}
+
+.kiosk-modal-header h2 {
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.kiosk-modal-close {
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 26px;
+    cursor: pointer;
+    color: inherit;
+}
+
+.kiosk-modal-body {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.modal-helper-text,
+.modal-error-text {
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ehc-text);
+}
+
+.modal-guidance-box {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--ehc-neutral-bg);
+    font-size: 15px;
+    color: var(--ehc-neutral);
+}
+
+.kiosk-input-label {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.kiosk-text-input {
+    min-height: 58px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border: 2px solid var(--ehc-border);
+    font-size: 20px;
+    font-weight: 700;
+    user-select: text;
+}
+
+.kiosk-text-input:focus {
+    border-color: var(--ehc-primary);
+    outline: none;
+}
+
+.demo-quick-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.demo-chip-label {
+    font-size: 13px;
+    color: var(--ehc-neutral);
+}
+
+.demo-chip {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #93C5FD;
+    background: var(--ehc-primary-bg);
+    color: var(--ehc-primary);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kiosk-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+/* Responsive tablet dọc */
+@media (max-width: 900px) {
+    .specialty-grid {
+        grid-template-columns: 1fr;
+    }
+    .doctor-card {
+        grid-template-columns: 1fr;
+    }
+    .doctor-metrics {
+        justify-content: flex-start;
+    }
+}
+
+/* Chuẩn in Phiếu STT BM3 (nền trắng hoàn toàn, tương thích máy in nhiệt K80 / A5) */
+@media print {
+    body.kiosk-body,
+    .kiosk-shell,
+    .kiosk-main {
+        background: #FFFFFF !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: auto !important;
+    }
+    .no-print {
+        display: none !important;
+    }
+    .bm3-ticket-card {
+        border: 1px solid #000000 !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+        padding: 14px !important;
+        color: #000000 !important;
+    }
+    .bm3-stt-box {
+        background: #FFFFFF !important;
+        border: 2px solid #000000 !important;
+    }
+    .bm3-stt-number,
+    .bm3-doctor-highlight {
+        color: #000000 !important;
+    }
+    .bm3-note-box {
+        background: #FFFFFF !important;
+        border: 1px dashed #000000 !important;
+        color: #000000 !important;
+    }
+}
