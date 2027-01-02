@@ -103,11 +103,13 @@ class AdminIntegrationTest {
 
     @Test
     void stopDoctorWithFutureDutyFails() {
+        ensureDuty(future, idleShift(), "BS001", "P101");
         assertThrows(AdminRule.class, () -> doctors.setWorking("BS001",false));
     }
 
     @Test
     void stopSpecialtyWithDutyFails() {
+        ensureDuty(future, idleShift(), "BS001", "P101");
         assertThrows(AdminRule.class, () -> catalog.setSpecialtyActive("NOI",false,employee));
     }
 
@@ -159,6 +161,24 @@ class AdminIntegrationTest {
         em.flush();
     }
 
+    private LichTruc ensureDuty(LocalDate day, CaTruc shift, String doctorId, String room) {
+        return store.on(day).stream()
+                .filter(l -> l.getCaTruc().getMaCaTruc().equals(shift.getMaCaTruc())
+                        && l.getBacSi().getMaBacSi().equals(doctorId))
+                .findFirst()
+                .orElseGet(() -> {
+                    var duty = LichTruc.builder()
+                            .ngayTruc(day)
+                            .caTruc(shift)
+                            .bacSi(em.getReference(BacSi.class, doctorId))
+                            .maPhongKham(room)
+                            .build();
+                    em.persist(duty);
+                    em.flush();
+                    return duty;
+                });
+    }
+
     @Test
     void shiftInProgressIsLocked() {
         var active = store.lockShifts().stream().filter(c -> DutyTimes.active(c, LocalDateTime.now())).findFirst().orElseThrow();
@@ -169,6 +189,7 @@ class AdminIntegrationTest {
     @Test
     void uncheckedMoveRequiresConfirmation() throws Exception {
         var c = idleShift();
+        ensureDuty(future, c, "BS002", "P105");
         mvc.perform(post("/admin/config/shifts").with(user(admin())).with(csrf()).param("id",c.getMaCaTruc())
                 .param("start",c.getGioBatDau().plusMinutes(10).toString()).param("end",c.getGioKetThuc().toString()))
                 .andExpect(status().isConflict()).andExpect(content().string(containsString("xác nhận chuyển")));
@@ -177,7 +198,7 @@ class AdminIntegrationTest {
     @Test
     void futureRegistrationPreventsMove() {
         var c = idleShift();
-        var duty = store.on(LocalDate.now().plusDays(1)).stream().filter(l -> l.getCaTruc() == c).findFirst().orElseThrow();
+        var duty = ensureDuty(future, c, "BS002", "P105");
         register(duty, LUOT_VANG_MAT);
         assertThrows(AdminRule.class, () -> settings.shift(new AdminForms.Shift(c.getMaCaTruc(),
                 c.getGioBatDau().plusMinutes(10),c.getGioKetThuc(),true),employee));
@@ -216,7 +237,7 @@ class AdminIntegrationTest {
         var past = LichTruc.builder().bacSi(em.getReference(BacSi.class,"BS002")).maPhongKham("P110")
                 .caTruc(c).ngayTruc(LocalDate.now().minusDays(3)).build();
         em.persist(past);
-        var next = store.on(LocalDate.now().plusDays(1)).stream().filter(l -> l.getCaTruc() == c).findFirst().orElseThrow();
+        var next = ensureDuty(future, c, "BS002", "P105");
         settings.shift(new AdminForms.Shift(oldId,c.getGioBatDau().plusMinutes(10),c.getGioKetThuc(),true),employee);
         em.flush();
         em.clear();
@@ -254,6 +275,7 @@ class AdminIntegrationTest {
 
     @Test
     void profileCannotBypassPauseRule() {
+        ensureDuty(future, idleShift(), "BS001", "P101");
         assertThrows(AdminRule.class, () -> doctors.save(new Doctor("BS001","Bác sĩ","TS","NOI",
                 "P.201","0900000101","bs@ehc.vn","",false), false));
     }
@@ -348,8 +370,10 @@ class AdminIntegrationTest {
 
     @Test
     void cannotRemoveShiftWithFutureDuties() {
+        var shift = idleShift();
+        ensureDuty(future, shift, "BS002", "P105");
         var draft = config();
-        String idle = idleShift().getMaCaTruc();
+        String idle = shift.getMaCaTruc();
         draft.shifts().removeIf(r -> idle.equals(r.id()));
         draft.removed().add(idle);
         assertThrows(AdminRule.class, () -> settings.save(draft,employee));
@@ -388,7 +412,10 @@ class AdminIntegrationTest {
 
     @Test
     void sharedDutyViewUsesNightStartDateAndSwitchesAtSeven() {
-        var day = LocalDate.now();
+        var day = future;
+        ensureDuty(day.minusDays(1), em.find(CaTruc.class, "CA05"), "BS001", "P101");
+        ensureDuty(day, em.find(CaTruc.class, "CA01"), "BS001", "P101");
+        ensureDuty(day, em.find(CaTruc.class, "CA05"), "BS001", "P101");
         var midnight = store.dutiesAt(day.atStartOfDay());
         assertEquals(1,midnight.size());
         assertEquals(day.minusDays(1),midnight.getFirst().ngayTruc());
@@ -399,7 +426,10 @@ class AdminIntegrationTest {
 
     @Test
     void sharedDutyViewExcludesUnavailableStaffEvenWithExistingSchedule() {
-        var time = LocalDate.now().atTime(7,0);
+        var day = future;
+        ensureDuty(day, em.find(CaTruc.class, "CA01"), "BS001", "P101");
+        var time = day.atTime(7,0);
+        assertFalse(store.dutiesAt(time).isEmpty());
         var doctor = em.find(BacSi.class,"BS001");
         doctor.setTrangThai(BS_TAM_NGHI);
         assertTrue(store.dutiesAt(time).isEmpty());
