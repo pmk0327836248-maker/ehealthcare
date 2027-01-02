@@ -1,8 +1,10 @@
 package com.ehealthcare.ehealthcare.repository;
 
 import com.ehealthcare.ehealthcare.entity.PhieuKham;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -10,6 +12,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PhieuKhamRepository extends JpaRepository<PhieuKham, String> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT pk FROM PhieuKham pk WHERE pk.maPhieuKham = :maPhieuKham")
+    Optional<PhieuKham> findByIdForUpdate(@Param("maPhieuKham") String maPhieuKham);
 
     /**
      * Nạp đầy đủ thông tin phiếu khám (JOIN FETCH tránh N+1, đáp ứng NFR09 < 1 giây).
