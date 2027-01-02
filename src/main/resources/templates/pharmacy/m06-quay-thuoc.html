@@ -31,7 +31,7 @@
     </form>
 </header>
 
-<main class="pharmacy-container">
+<main class="pharmacy-container no-print">
 
     <!-- Thanh tra cứu phiếu khám đa tiêu chí (UC13 - FR30 & Alt 1a) -->
     <section class="search-panel no-print" aria-label="Tra cứu phiếu khám bệnh">
@@ -108,17 +108,21 @@
         <span th:text="${ketQua.thongBaoLoi}">Không tìm thấy phiếu khám.</span>
     </div>
 
-    <!-- Cảnh báo nghiệp vụ trên phiếu đang chọn (UC13-2a / UC14-1b / BR19 / UC15-3a) -->
+    <!-- Cảnh báo nghiệp vụ trên phiếu đang chọn (UC13-2a / UC14-1b / BR19 / UC15-3a / Thẻ hết hạn) -->
     <div class="alert-banner no-print"
          th:if="${phieu != null and phieu.canhBaoTrangThai != null and !#strings.isEmpty(phieu.canhBaoTrangThai)}"
          th:classappend="${phieu.chiPhi.thieuDonGia or phieu.thieuTonKhoBatKy} ? ' alert-danger'
-                : (${phieu.tamDungBatThuong} ? ' alert-warning' : ' alert-info')">
+                : (${phieu.tamDungBatThuong or phieu.theHetHan} ? ' alert-warning' : ' alert-info')">
         <span aria-hidden="true">&#9888;</span>
         <span th:text="${phieu.canhBaoTrangThai}">Cảnh báo trạng thái phiếu khám.</span>
     </div>
 
     <!-- Khung 2 cột song song M06a / M06b (Hình 3.37 & Hình 3.38) -->
-    <section class="m06-grid" aria-label="Bố cục 2 cột Thu ngân và Cấp phát thuốc">
+    <section class="m06-grid"
+             id="m06Workspace"
+             th:attr="data-ma-phieu=${phieu != null ? phieu.maPhieuKham : ''},
+                      data-tu-khoa=${ketQua != null ? ketQua.tuKhoa : ''}"
+             aria-label="Bố cục 2 cột Thu ngân và Cấp phát thuốc">
 
         <!-- KHỐI 1: THANH TOÁN VIỆN PHÍ (UC14) -->
         <article class="m06-card" id="khoi1ThanhToan">
@@ -150,7 +154,7 @@
                             <span class="summary-label">Bệnh nhân:</span>
                             <span class="summary-val">
                                 <span th:text="${phieu.benhNhanVaMaTheText}">Nguyễn Văn A (BH-2026-00412)</span>
-                                <span class="expired-badge" th:if="${phieu.theHetHan}">Thẻ hết hạn</span>
+                                <span class="expired-badge" th:if="${phieu.theHetHan}">Thẻ hết hạn (0% BH)</span>
                             </span>
                         </div>
                         <div class="summary-row">
@@ -223,18 +227,24 @@
                     Xác nhận thanh toán &amp; In hóa đơn (BM5)
                 </button>
 
+                <!-- M06a: Xác nhận thanh toán & Mở Modal M07 (UC14) -->
                 <button th:if="${phieu != null and !phieu.daThanhToan}"
                         type="button"
+                        id="btnConfirmPayment"
                         class="action-btn action-btn-primary action-btn-full"
                         th:disabled="${!phieu.choPhepThanhToan}"
-                        data-stage-notice="Chức năng xác nhận thu tiền & lưu HoaDon (UC14) sẽ được kích hoạt ở Giai đoạn 2.">
-                    Xác nhận thanh toán &amp; In hóa đơn (BM5)
+                        th:attr="data-ma-phieu=${phieu.maPhieuKham},
+                                 data-thuc-thu=${phieu.chiPhi.tienBNThucThuText},
+                                 data-ho-ten=${phieu.hoTenBenhNhan}">
+                    &#10003; Xác nhận thanh toán &amp; In hóa đơn (BM5)
                 </button>
 
+                <!-- M06b / Hoàn tất: In lại hóa đơn BM5 (M07) -->
                 <button th:if="${phieu != null and phieu.daThanhToan}"
                         type="button"
+                        id="btnReprintBm5"
                         class="action-btn action-btn-neutral action-btn-full"
-                        data-stage-notice="Modal xem trước & in lại Hóa đơn BM5 (M07) sẽ được hoàn thiện ở Giai đoạn 3.">
+                        th:attr="data-ma-phieu=${phieu.maPhieuKham}">
                     &#128424; In lại hóa đơn (BM5)
                 </button>
             </div>
@@ -301,14 +311,18 @@
                         <div class="empty-placeholder-title">Phiếu khám không kê đơn thuốc</div>
                         <div class="empty-placeholder-desc">
                             Bác sĩ lập phiếu ở trạng thái <strong>Không có đơn</strong>.
-                            Nhân viên chỉ cần thu tiền khám chuyên khoa ở Khối 1 và xuất hóa đơn BM5.
+                            Nhân viên chỉ cần thu tiền khám chuyên khoa ở Khối 1 và xuất hóa đơn BM5 (Alt 1a).
                         </div>
                     </div>
 
                     <div class="drug-list" th:if="${phieu.coDonThuoc}">
                         <div th:each="thuoc : ${phieu.danhSachThuoc}"
                              class="drug-item-card"
-                             th:classappend="${!thuoc.duTonKho} ? ' stock-deficit' : ''">
+                             th:classappend="${!thuoc.duTonKho} ? ' stock-deficit' : ''"
+                             th:attr="data-drug-name=${thuoc.tenThuoc},
+                                      data-drug-qty=${thuoc.tongSoLuong},
+                                      data-drug-unit=${thuoc.donViTinhThuong},
+                                      data-drug-stock=${thuoc.soLuongTon}">
                             <div class="drug-item-top">
                                 <div class="drug-name">
                                     <span th:text="${thuoc.stt}">1</span>.
@@ -365,14 +379,18 @@
 
             <div class="m06-card-footer no-print">
                 <div class="dispense-actions-row">
+                    <!-- M06b: Đã mở khóa sẵn sàng cấp phát & trừ kho 1 lần (UC15 / BR18) -->
                     <button th:if="${phieu != null and phieu.coDonThuoc and phieu.choPhepPhatThuoc}"
                             type="button"
+                            id="btnConfirmDispense"
                             class="action-btn action-btn-success btn-dispense-main"
                             th:disabled="${phieu.thieuTonKhoBatKy}"
-                            data-stage-notice="Chức năng xác nhận phát thuốc & trừ tồn kho nguyên tử (UC15 / BR18) sẽ được kích hoạt ở Giai đoạn 2.">
+                            th:attr="data-ma-phieu=${phieu.maPhieuKham},
+                                     data-ho-ten=${phieu.hoTenBenhNhan}">
                         &#10003; Xác nhận đã phát thuốc &amp; Trừ kho (UC15)
                     </button>
 
+                    <!-- M06a: Khóa phát thuốc (BR10) hoặc Tạm dừng (BR19) / Đã phát / Không đơn -->
                     <button th:if="${phieu == null or !phieu.coDonThuoc or !phieu.choPhepPhatThuoc}"
                             type="button"
                             class="action-btn btn-dispense-main is-locked"
@@ -385,10 +403,13 @@
                         </span>
                     </button>
 
+                    <!-- Báo đơn bất thường (BR19) -->
                     <button type="button"
+                            id="btnReportAbnormal"
                             class="action-btn action-btn-warning btn-report-abnormal"
                             th:disabled="${phieu == null or !phieu.coDonThuoc or phieu.daHoanTat or phieu.tamDungBatThuong}"
-                            data-stage-notice="Chức năng báo đơn bất thường & chuyển 'Tạm dừng xác nhận' (BR19) sẽ được hoàn thiện ở Giai đoạn 3.">
+                            th:attr="data-ma-phieu=${phieu != null ? phieu.maPhieuKham : ''},
+                                     data-ho-ten=${phieu != null ? phieu.hoTenBenhNhan : ''}">
                         &#9888; Báo đơn bất thường (BR19)
                     </button>
                 </div>
@@ -397,6 +418,239 @@
 
     </section>
 </main>
+
+<!-- ==========================================================================
+     MODAL M07: XEM TRƯỚC & IN HÓA ĐƠN THANH TOÁN VIỆN PHÍ — BIỂU MẪU BM5 (UC14)
+     ========================================================================== -->
+<div id="m07InvoiceModal"
+     class="ehc-modal-overlay print-modal-root hidden"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="m07ModalTitle">
+    <div class="ehc-modal-dialog m07-modal-dialog">
+        <div class="ehc-modal-header no-print">
+            <div>
+                <h2 id="m07ModalTitle" class="ehc-modal-title">M07 — Xem trước &amp; In Hóa đơn (BM5)</h2>
+                <div class="ehc-modal-subtitle" id="m07ModalSubtitle">Hóa đơn đã được ghi nhận trạng thái Đã thanh toán</div>
+            </div>
+            <div class="paper-switch-group" role="group" aria-label="Chọn khổ giấy in BM5">
+                <button type="button" class="paper-switch-btn active" data-paper="a5">Khổ A5 (148×210mm)</button>
+                <button type="button" class="paper-switch-btn" data-paper="k80">In nhiệt K80 (80mm)</button>
+            </div>
+        </div>
+
+        <div class="ehc-modal-body m07-preview-stage">
+            <section id="m07PrintSheet" class="print-sheet print-bm5 print-page-a5">
+                <div class="print-header">
+                    <div class="print-brand">
+                        <div class="print-logo-box">EHC</div>
+                        <div>
+                            <h3 class="print-hospital-name">Bệnh viện Đa khoa eHealthCare</h3>
+                            <p class="print-form-title">Hóa đơn thanh toán viện phí (BM5)</p>
+                        </div>
+                    </div>
+                    <div class="print-meta">
+                        <div>Mã HĐ: <strong id="bm5MaHoaDon">--</strong></div>
+                        <div>Mã phiếu: <strong id="bm5MaPhieuKham">--</strong></div>
+                        <div>Ngày giờ: <span id="bm5NgayThanhToan">--</span></div>
+                        <div class="print-status-stamp">&#10003; ĐÃ THANH TOÁN</div>
+                    </div>
+                </div>
+
+                <div class="print-info-box">
+                    <div class="print-info-grid">
+                        <div class="print-info-row">
+                            <span class="print-info-label">Bệnh nhân:</span>
+                            <span class="print-info-value" id="bm5HoTen">--</span>
+                        </div>
+                        <div class="print-info-row">
+                            <span class="print-info-label">Mã thẻ BH:</span>
+                            <span class="print-info-value" id="bm5MaTheTu">--</span>
+                        </div>
+                        <div class="print-info-row">
+                            <span class="print-info-label">Chuyên khoa:</span>
+                            <span class="print-info-value" id="bm5ChuyenKhoa">--</span>
+                        </div>
+                        <div class="print-info-row">
+                            <span class="print-info-label">Bác sĩ khám:</span>
+                            <span class="print-info-value" id="bm5BacSi">--</span>
+                        </div>
+                        <div class="print-info-row">
+                            <span class="print-info-label">Chẩn đoán:</span>
+                            <span class="print-info-value" id="bm5ChanDoan">--</span>
+                        </div>
+                        <div class="print-info-row">
+                            <span class="print-info-label">Hình thức BH:</span>
+                            <span class="print-info-value" id="bm5HinhThucBH">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng kê chi tiết (Nhánh có đơn hiện cả khám + thuốc; Nhánh không đơn Alt 1a chỉ hiện tiền khám) -->
+                <table class="print-table">
+                    <thead>
+                    <tr>
+                        <th style="width:36px;">STT</th>
+                        <th>Nội dung / Khoản mục</th>
+                        <th style="width:52px;">SL</th>
+                        <th style="width:86px;">Đơn giá</th>
+                        <th style="width:98px;">Thành tiền</th>
+                    </tr>
+                    </thead>
+                    <tbody id="bm5ItemsBody"></tbody>
+                </table>
+
+                <div id="bm5NoRxNote" class="print-note-rule hidden" style="margin-bottom:8px;">
+                    Ghi chú (UC14 Alt 1a): Phiếu khám không kê đơn thuốc — hóa đơn chỉ thu tiền khám chuyên khoa.
+                </div>
+
+                <div class="print-totals-box">
+                    <div class="print-total-row">
+                        <span>Tiền khám chuyên khoa:</span>
+                        <strong id="bm5TienKham">0 VNĐ</strong>
+                    </div>
+                    <div class="print-total-row" id="bm5TienThuocRow">
+                        <span>Tổng tiền thuốc theo đơn:</span>
+                        <strong id="bm5TienThuoc">0 VNĐ</strong>
+                    </div>
+                    <div class="print-total-row">
+                        <span>Tổng chi phí trước BH (T):</span>
+                        <strong id="bm5TongChiPhi">0 VNĐ</strong>
+                    </div>
+                    <div class="print-total-row">
+                        <span id="bm5CongThucBHLabel">BH chi trả (B):</span>
+                        <strong id="bm5TienBHChiTra">0 VNĐ</strong>
+                    </div>
+                    <div class="print-total-row print-total-final">
+                        <span>THỰC THU (T - B):</span>
+                        <span id="bm5ThucThu">0 VNĐ</span>
+                    </div>
+                </div>
+
+                <div class="print-note-rule">
+                    QĐ1 &amp; BR10: Hóa đơn đã thanh toán là căn cứ để Quầy thuốc mở khóa cấp phát thuốc theo đơn (nếu có).
+                </div>
+
+                <div class="print-signatures">
+                    <div class="print-sign-col">
+                        <div class="print-sign-title">Người nộp tiền</div>
+                        <div class="print-sign-hint">(Ký, ghi rõ họ tên)</div>
+                        <div class="print-sign-name" id="bm5SignPatient">--</div>
+                    </div>
+                    <div class="print-sign-col">
+                        <div class="print-sign-title">Thu ngân</div>
+                        <div class="print-sign-hint">(Ký, ghi rõ họ tên)</div>
+                        <div class="print-sign-name" id="bm5SignCashier">--</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="ehc-modal-footer no-print">
+            <button type="button" id="btnM07Print" class="action-btn action-btn-primary">
+                &#128424; In hóa đơn (BM5)
+            </button>
+            <button type="button" id="btnM07Close" class="action-btn action-btn-success">
+                Đóng &amp; Mở khóa phát thuốc
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     MODAL XÁC NHẬN PHÁT THUỐC & TRỪ KHO 1 LẦN (UC15 / BR18)
+     ========================================================================== -->
+<div id="dispenseConfirmModal"
+     class="ehc-modal-overlay no-print hidden"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="dispenseModalTitle">
+    <div class="ehc-modal-dialog ehc-modal-sm">
+        <div class="ehc-modal-header">
+            <div>
+                <h2 id="dispenseModalTitle" class="ehc-modal-title">Xác nhận cấp phát thuốc &amp; Trừ kho (UC15)</h2>
+                <div class="ehc-modal-subtitle">Kiểm tra đủ số lượng &amp; nhãn liều 4 buổi trước khi bàn giao</div>
+            </div>
+            <button type="button" class="modal-close-icon" data-close-modal="dispenseConfirmModal" aria-label="Đóng">&times;</button>
+        </div>
+        <div class="ehc-modal-body">
+            <p class="modal-lead-text">
+                Bạn xác nhận đã soạn đủ thuốc, dán nhãn liều dùng (BR09) và bàn giao cho bệnh nhân
+                <strong id="dispensePatientName">--</strong> (Phiếu <strong id="dispenseExamCode">--</strong>)?
+            </p>
+            <ul id="dispenseSummaryList" class="modal-summary-list"></ul>
+            <div class="rule-note-box">
+                <strong>BR18:</strong> Hệ thống sẽ trừ tồn kho nguyên tử <strong>đúng 1 lần</strong>, chuyển đơn sang
+                <strong>Đã phát thuốc</strong> và ghi nhật ký kiểm toán BR20.
+            </div>
+        </div>
+        <div class="ehc-modal-footer">
+            <button type="button" class="action-btn action-btn-neutral" data-close-modal="dispenseConfirmModal">Hủy</button>
+            <button type="button" id="btnSubmitDispense" class="action-btn action-btn-success">
+                &#10003; Xác nhận đã phát &amp; Trừ kho
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     MODAL BÁO ĐƠN THUỐC BẤT THƯỜNG (BR19 — TẠM DỪNG XÁC NHẬN)
+     ========================================================================== -->
+<div id="br19ReportModal"
+     class="ehc-modal-overlay no-print hidden"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="br19ModalTitle">
+    <div class="ehc-modal-dialog ehc-modal-sm">
+        <div class="ehc-modal-header">
+            <div>
+                <h2 id="br19ModalTitle" class="ehc-modal-title">&#9888; Báo đơn thuốc bất thường (BR19)</h2>
+                <div class="ehc-modal-subtitle">Tạm dừng cấp phát để liên hệ bác sĩ lập đơn xác nhận lại</div>
+            </div>
+            <button type="button" class="modal-close-icon" data-close-modal="br19ReportModal" aria-label="Đóng">&times;</button>
+        </div>
+        <div class="ehc-modal-body">
+            <div class="br19-suspended-box">
+                <strong>Quy tắc BR19:</strong> Nhân viên quầy thuốc tuyệt đối không tự ý thay đổi tên thuốc, số lượng hoặc liều dùng.
+                Đơn sẽ chuyển sang trạng thái <strong>Tạm dừng xác nhận</strong> và khóa cấp phát cho tới khi bác sĩ xác nhận lại.
+            </div>
+
+            <div class="quick-reason-group">
+                <div class="quick-reason-label">Chọn nhanh lý do thường gặp:</div>
+                <div class="quick-reason-chips">
+                    <button type="button" class="quick-reason-chip" data-reason="Nghi ngờ liều dùng cao bất thường so với độ tuổi bệnh nhân">
+                        Liều dùng bất thường
+                    </button>
+                    <button type="button" class="quick-reason-chip" data-reason="Số lượng thuốc kê không khớp tổng liều 4 buổi, cần bác sĩ kiểm tra lại">
+                        Số lượng không khớp liều
+                    </button>
+                    <button type="button" class="quick-reason-chip" data-reason="Phát hiện tương tác thuốc / trùng hoạt chất trên đơn, cần bác sĩ xác nhận">
+                        Nghi tương tác / trùng hoạt chất
+                    </button>
+                    <button type="button" class="quick-reason-chip" data-reason="Thiếu chỉ dẫn hoặc thông tin bất thường trên đơn thuốc">
+                        Thiếu thông tin chỉ dẫn
+                    </button>
+                </div>
+            </div>
+
+            <label for="br19ReasonInput" class="modal-field-label">
+                Lý do bất thường chi tiết <span style="color:#dc2626;">*</span>
+            </label>
+            <textarea id="br19ReasonInput"
+                      class="modal-textarea"
+                      rows="3"
+                      maxlength="500"
+                      placeholder="Nhập rõ lý do cần bác sĩ lập đơn kiểm tra lại (bắt buộc)..."></textarea>
+            <div id="br19ValidationError" class="modal-error-text hidden"></div>
+        </div>
+        <div class="ehc-modal-footer">
+            <button type="button" class="action-btn action-btn-neutral" data-close-modal="br19ReportModal">Hủy</button>
+            <button type="button" id="btnSubmitBr19" class="action-btn action-btn-warning">
+                &#9888; Xác nhận Tạm dừng (BR19)
+            </button>
+        </div>
+    </div>
+</div>
 
 <div id="pharmacyToast" class="stage-toast no-print" role="status" aria-live="polite"></div>
 

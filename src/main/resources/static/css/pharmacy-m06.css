@@ -817,3 +817,242 @@ body.ehc-pharmacy-body {
 .stage-toast.visible {
     display: block;
 }
+
+.stage-toast.toast-success {
+    background: #14532d;
+    border-left: 4px solid #22c55e;
+}
+
+.stage-toast.toast-error {
+    background: #7f1d1d;
+    border-left: 4px solid #f87171;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* -----------------------------------------------------------------------------
+ * Modal M07 (Xem trước & In Hóa đơn BM5), Xác nhận phát thuốc (UC15) & BR19
+ * ----------------------------------------------------------------------------- */
+.ehc-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 150;
+}
+
+.ehc-modal-dialog {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    width: min(820px, 96vw);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ehc-modal-dialog.ehc-modal-sm {
+    width: min(560px, 94vw);
+}
+
+.ehc-modal-header {
+    padding: 14px 20px;
+    border-bottom: 1.5px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: #f8fafc;
+}
+
+.ehc-modal-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ehc-text);
+}
+
+.ehc-modal-subtitle {
+    margin-top: 3px;
+    font-size: 12.5px;
+    color: var(--ehc-text-muted);
+}
+
+.modal-close-icon {
+    border: none;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.modal-close-icon:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.ehc-modal-body {
+    padding: 18px 20px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.m07-preview-stage {
+    background: #e2e8f0;
+    padding: 20px;
+}
+
+.m07-preview-stage .print-sheet {
+    border: 1px solid #94a3b8;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+}
+
+.ehc-modal-footer {
+    padding: 14px 20px;
+    border-top: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.paper-switch-group {
+    display: inline-flex;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 8px;
+    gap: 3px;
+}
+
+.paper-switch-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+}
+
+.paper-switch-btn.active {
+    background: #ffffff;
+    color: var(--ehc-primary);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.modal-lead-text {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #1e293b;
+}
+
+.modal-summary-list {
+    margin: 0 0 14px;
+    padding: 10px 14px 10px 28px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.quick-reason-group {
+    margin-bottom: 12px;
+}
+
+.quick-reason-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ehc-neutral);
+    margin-bottom: 6px;
+}
+
+.quick-reason-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.quick-reason-chip {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.quick-reason-chip:hover {
+    border-color: var(--ehc-warning);
+    background: var(--ehc-warning-soft);
+    color: #92400e;
+}
+
+.modal-field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ehc-text);
+    margin-bottom: 6px;
+}
+
+.modal-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13.5px;
+    resize: vertical;
+    outline: none;
+}
+
+.modal-textarea:focus {
+    border-color: var(--ehc-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.modal-error-text {
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ehc-danger);
+}
+
+@media print {
+    .ehc-modal-overlay.print-modal-root {
+        position: static !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+    }
+
+    .ehc-modal-overlay.print-modal-root .ehc-modal-dialog,
+    .ehc-modal-overlay.print-modal-root .m07-preview-stage {
+        width: 100% !important;
+        max-height: none !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+        overflow: visible !important;
+    }
+
+    .m07-preview-stage .print-sheet {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
