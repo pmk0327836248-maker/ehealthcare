@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/layout-staff}">
+<head>
+    <link rel="stylesheet" th:href="@{/css/statistics-m13.css}" />
+    <script defer th:src="@{/webjars/chart.js/4.4.7/dist/chart.umd.js}"></script>
+    <script defer th:src="@{/js/statistics-m13.js}"></script>
+</head>
+<body>
+<main class="admin m13-page" layout:fragment="content">
+
+    <div class="m13-heading-row">
+        <div>
+            <h1>Thống kê Doanh thu &amp; Lượt khám (M13)</h1>
+            <p class="m13-subtitle">
+                Tổng hợp trực tiếp từ các hóa đơn trạng thái <strong>Đã thanh toán</strong> (BR18, NFR05)
+                &bull; Kỳ hiện tại: <strong th:text="${report.kyBaoCaoText}">Từ 01/01/2027 đến 02/01/2027</strong>
+            </p>
+        </div>
+
+        <!-- Cụm nút Xuất Excel & Xuất PDF giữ nguyên toàn bộ bộ lọc hiện hành -->
+        <div class="m13-export-actions">
+            <a id="btnExportExcel"
+               class="m13-btn m13-btn-excel"
+               th:classappend="${filterError != null} ? ' is-disabled' : ''"
+               th:href="@{/admin/statistics/export/excel(
+                   cheDoThoiGian=${cheDoThoiGian},
+                   tuNgay=${tuNgay},
+                   denNgay=${denNgay},
+                   ngayChon=${ngayChon},
+                   thangChon=${thangChon},
+                   namChon=${namChon},
+                   maChuyenKhoa=${maChuyenKhoa},
+                   maBacSi=${maBacSi}
+               )}">
+                &#128202; Xuất Excel (.xlsx)
+            </a>
+            <a id="btnExportPdf"
+               class="m13-btn m13-btn-pdf"
+               th:classappend="${filterError != null} ? ' is-disabled' : ''"
+               th:href="@{/admin/statistics/export/pdf(
+                   cheDoThoiGian=${cheDoThoiGian},
+                   tuNgay=${tuNgay},
+                   denNgay=${denNgay},
+                   ngayChon=${ngayChon},
+                   thangChon=${thangChon},
+                   namChon=${namChon},
+                   maChuyenKhoa=${maChuyenKhoa},
+                   maBacSi=${maBacSi}
+               )}">
+                &#128196; Xuất PDF (.pdf)
+            </a>
+        </div>
+    </div>
+
+    <!-- Thanh bộ lọc UC17 (Chế độ thời gian / Từ ngày - Đến ngày / Chuyên khoa / Bác sĩ) -->
+    <section class="panel m13-filter-panel">
+        <form id="m13FilterForm" th:action="@{/admin/statistics}" method="get" class="m13-filter-form">
+            <div class="m13-filter-grid">
+                <label class="m13-field">
+                    <span>Chế độ thời gian</span>
+                    <select id="cheDoThoiGian" name="cheDoThoiGian">
+                        <option value="RANGE" th:selected="${cheDoThoiGian == 'RANGE'}">Khoảng thời gian</option>
+                        <option value="DAY" th:selected="${cheDoThoiGian == 'DAY'}">Theo ngày</option>
+                        <option value="MONTH" th:selected="${cheDoThoiGian == 'MONTH'}">Theo tháng</option>
+                        <option value="YEAR" th:selected="${cheDoThoiGian == 'YEAR'}">Theo năm</option>
+                    </select>
+                </label>
+
+                <!-- Chế độ RANGE -->
+                <label class="m13-field" data-mode="RANGE">
+                    <span>Từ ngày</span>
+                    <input id="tuNgay" name="tuNgay" type="date" th:value="${tuNgay}" />
+                </label>
+                <label class="m13-field" data-mode="RANGE">
+                    <span>Đến ngày</span>
+                    <input id="denNgay" name="denNgay" type="date" th:value="${denNgay}" />
+                </label>
+
+                <!-- Chế độ DAY -->
+                <label class="m13-field" data-mode="DAY" hidden>
+                    <span>Chọn ngày</span>
+                    <input id="ngayChon" name="ngayChon" type="date" th:value="${ngayChon}" />
+                </label>
+
+                <!-- Chế độ MONTH -->
+                <label class="m13-field" data-mode="MONTH" hidden>
+                    <span>Chọn tháng</span>
+                    <input id="thangChon" name="thangChon" type="month" th:value="${thangChon}" />
+                </label>
+
+                <!-- Chế độ YEAR -->
+                <label class="m13-field" data-mode="YEAR" hidden>
+                    <span>Chọn năm</span>
+                    <input id="namChon" name="namChon" type="number" min="2000" max="2100" th:value="${namChon}" />
+                </label>
+
+                <!-- Lọc Chuyên khoa -->
+                <label class="m13-field">
+                    <span>Chuyên khoa</span>
+                    <select id="maChuyenKhoa" name="maChuyenKhoa">
+                        <option value="">Tất cả chuyên khoa</option>
+                        <option th:each="ck : ${specialties}"
+                                th:value="${ck.maChuyenKhoa}"
+                                th:text="${ck.tenChuyenKhoa}"
+                                th:selected="${maChuyenKhoa == ck.maChuyenKhoa}">
+                            Nội tổng quát
+                        </option>
+                    </select>
+                </label>
+
+                <!-- Lọc Bác sĩ -->
+                <label class="m13-field">
+                    <span>Bác sĩ</span>
+                    <select id="maBacSi" name="maBacSi">
+                        <option value="">Tất cả bác sĩ</option>
+                        <option th:each="bs : ${doctors}"
+                                th:value="${bs.maBacSi}"
+                                th:attr="data-specialty=${bs.chuyenKhoa != null ? bs.chuyenKhoa.maChuyenKhoa : ''}"
+                                th:text="${(bs.trinhDo != null and !bs.trinhDo.isBlank() ? bs.trinhDo + ' ' : '') + bs.hoTen}"
+                                th:selected="${maBacSi == bs.maBacSi}">
+                            Chuyên khoa I Nguyễn Minh An
+                        </option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="m13-filter-footer">
+                <span class="m13-filter-summary">
+                    Đang lọc: <strong th:text="${report.tenChuyenKhoaLoc}">Tất cả chuyên khoa</strong>
+                    &bull; <strong th:text="${report.tenBacSiLoc}">Tất cả bác sĩ</strong>
+                </span>
+                <div class="m13-filter-buttons">
+                    <a th:href="@{/admin/statistics}" class="m13-btn m13-btn-ghost">Đặt lại</a>
+                    <button type="submit" class="primary">Xem thống kê</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- Cảnh báo lỗi bộ lọc (chặn tuNgay > denNgay) -->
+    <div id="m13ClientError" class="notice error" role="alert"
+         th:hidden="${filterError == null}"
+         th:text="${filterError != null ? filterError : ''}">
+    </div>
+
+    <!-- 05 THẺ CHỈ SỐ TỔNG QUAN KPI (M13 - Hình 3.30) -->
+    <section class="m13-kpi-grid" aria-label="5 chỉ số KPI tổng quan">
+        <article class="m13-kpi-card kpi-visits">
+            <div class="m13-kpi-label">TỔNG LƯỢT KHÁM</div>
+            <div class="m13-kpi-value" th:text="${report.tongLuotKham}">0</div>
+            <div class="m13-kpi-sub">Hóa đơn đã thanh toán (BR18)</div>
+        </article>
+
+        <article class="m13-kpi-card kpi-exam">
+            <div class="m13-kpi-label">TIỀN KHÁM</div>
+            <div class="m13-kpi-value" th:text="${report.tongTienKhamText}">0 VNĐ</div>
+            <div class="m13-kpi-sub">Tổng phí khám chuyên khoa</div>
+        </article>
+
+        <article class="m13-kpi-card kpi-drug">
+            <div class="m13-kpi-label">TIỀN THUỐC</div>
+            <div class="m13-kpi-value" th:text="${report.tongTienThuocText}">0 VNĐ</div>
+            <div class="m13-kpi-sub">Tổng tiền thuốc theo đơn</div>
+        </article>
+
+        <article class="m13-kpi-card kpi-insurance">
+            <div class="m13-kpi-label">BH CHI TRẢ (B)</div>
+            <div class="m13-kpi-value" th:text="${report.tongTienBHChiTraText}">0 VNĐ</div>
+            <div class="m13-kpi-sub">Tổng khấu trừ bảo hiểm QĐ1</div>
+        </article>
+
+        <article class="m13-kpi-card kpi-net">
+            <div class="m13-kpi-label">THỰC THU (T - B)</div>
+            <div class="m13-kpi-value" th:text="${report.tongThucThuText}">0 VNĐ</div>
+            <div class="m13-kpi-sub">
+                Tổng T: <strong th:text="${report.tongChiPhiText}">0 VNĐ</strong>
+            </div>
+        </article>
+    </section>
+
+    <!-- BIỂU ĐỒ CỘT XẾP CHỒNG CHART.JS (So sánh Tiền khám + Tiền thuốc với Thực thu) -->
+    <section class="panel m13-chart-panel">
+        <div class="toolbar m13-chart-toolbar">
+            <div>
+                <h2>Biểu đồ cơ cấu Doanh thu (Tiền khám + Tiền thuốc vs Thực thu)</h2>
+                <p class="m13-chart-note">
+                    Cột xếp chồng 1: Tiền khám + Tiền thuốc (= Tổng chi phí T) &bull;
+                    Cột xếp chồng 2: Thực thu + BH chi trả (= Tổng chi phí T)
+                </p>
+            </div>
+            <div class="m13-chart-mode-tabs" role="tablist" aria-label="Chiều hiển thị biểu đồ">
+                <button type="button" class="m13-tab-pill active" data-chart-group="specialty">Theo Chuyên khoa</button>
+                <button type="button" class="m13-tab-pill" data-chart-group="doctor">Theo Bác sĩ</button>
+                <button type="button" class="m13-tab-pill" data-chart-group="date">Theo Ngày</button>
+            </div>
+        </div>
+
+        <div class="m13-chart-wrap">
+            <canvas id="m13StackedBarChart" aria-label="Biểu đồ cột xếp chồng doanh thu"></canvas>
+            <div id="m13ChartEmpty" class="empty" th:hidden="${!#lists.isEmpty(report.theoChuyenKhoa)}">
+                Chưa có hóa đơn trạng thái <strong>Đã thanh toán</strong> trong khoảng thời gian đã chọn để vẽ biểu đồ.
+            </div>
+        </div>
+
+        <!-- Dữ liệu phụ theo ngày cho Chart.js (tránh phụ thuộc inline JS) -->
+        <div id="m13DateSeries" hidden>
+            <span th:each="d : ${report.theoNgay}"
+                  th:attr="data-label=${d.tenNhom},
+                           data-visits=${d.soLuotKham},
+                           data-exam=${d.tienKham},
+                           data-drug=${d.tienThuoc},
+                           data-ins=${d.tienBHChiTra},
+                           data-net=${d.thucThu}"></span>
+        </div>
+    </section>
+
+    <!-- BẢNG SỐ LIỆU CHI TIẾT KÈM DÒNG TỔNG CỘNG ĐỐI KHỚP CHÍNH XÁC -->
+    <section class="panel m13-table-panel">
+        <div class="toolbar m13-table-toolbar">
+            <h2>Bảng số liệu đối soát chi tiết</h2>
+            <div class="m13-chart-mode-tabs" role="tablist" aria-label="Chọn bảng thống kê">
+                <button type="button" class="m13-table-tab active" data-table-tab="tab-specialty">
+                    Theo Chuyên khoa (<span th:text="${#lists.size(report.theoChuyenKhoa)}">0</span>)
+                </button>
+                <button type="button" class="m13-table-tab" data-table-tab="tab-doctor">
+                    Theo Bác sĩ (<span th:text="${#lists.size(report.theoBacSi)}">0</span>)
+                </button>
+                <button type="button" class="m13-table-tab" data-table-tab="tab-invoices">
+                    Chi tiết Hóa đơn (<span th:text="${#lists.size(report.danhSachHoaDon)}">0</span>)
+                </button>
+            </div>
+        </div>
+
+        <!-- Bảng 1: Theo Chuyên khoa -->
+        <div id="tab-specialty" class="scroll m13-tab-pane">
+            <table id="m13SpecialtyTable">
+                <thead>
+                <tr>
+                    <th style="width:52px;">STT</th>
+                    <th>Mã khoa</th>
+                    <th>Chuyên khoa</th>
+                    <th class="number">Lượt khám</th>
+                    <th class="number">Tiền khám (đ)</th>
+                    <th class="number">Tiền thuốc (đ)</th>
+                    <th class="number">Tổng chi phí T (đ)</th>
+                    <th class="number">BH chi trả B (đ)</th>
+                    <th class="number">Thực thu T-B (đ)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.theoChuyenKhoa)}">
+                    <td colspan="9" class="empty">Không có hóa đơn đã thanh toán phù hợp bộ lọc.</td>
+                </tr>
+                <tr th:each="row, stat : ${report.theoChuyenKhoa}"
+                    data-series-row="specialty"
+                    th:attr="data-label=${row.tenNhom},
+                             data-visits=${row.soLuotKham},
+                             data-exam=${row.tienKham},
+                             data-drug=${row.tienThuoc},
+                             data-ins=${row.tienBHChiTra},
+                             data-net=${row.thucThu}">
+                    <td th:text="${stat.count}">1</td>
+                    <td><strong th:text="${row.maNhom}">NOI</strong></td>
+                    <td th:text="${row.tenNhom}">Nội tổng quát</td>
+                    <td class="number" th:text="${row.soLuotKham}">0</td>
+                    <td class="number" th:text="${row.tienKhamText}">0</td>
+                    <td class="number" th:text="${row.tienThuocText}">0</td>
+                    <td class="number" th:text="${row.tongChiPhiText}">0</td>
+                    <td class="number m13-col-ins" th:text="${row.tienBHChiTraText}">0</td>
+                    <td class="number m13-col-net" th:text="${row.thucThuText}">0</td>
+                </tr>
+                </tbody>
+                <tfoot>
+                <tr class="m13-total-row">
+                    <td colspan="3"><strong>TỔNG CỘNG ĐỐI KHỚP</strong></td>
+                    <td class="number"><strong th:text="${report.tongLuotKham}">0</strong></td>
+                    <td class="number"><strong th:text="${report.tongTienKhamNumber}">0</strong></td>
+                    <td class="number"><strong th:text="${report.tongTienThuocNumber}">0</strong></td>
+                    <td class="number"><strong th:text="${report.tongChiPhiNumber}">0</strong></td>
+                    <td class="number m13-col-ins"><strong th:text="${report.tongTienBHChiTraNumber}">0</strong></td>
+                    <td class="number m13-col-net"><strong th:text="${report.tongThucThuNumber}">0</strong></td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Bảng 2: Theo Bác sĩ -->
+        <div id="tab-doctor" class="scroll m13-tab-pane" hidden>
+            <table id="m13DoctorTable">
+                <thead>
+                <tr>
+                    <th style="width:52px;">STT</th>
+                    <th>Mã BS</th>
+                    <th>Bác sĩ</th>
+                    <th>Chuyên khoa</th>
+                    <th class="number">Lượt khám</th>
+                    <th class="number">Tiền khám (đ)</th>
+                    <th class="number">Tiền thuốc (đ)</th>
+                    <th class="number">BH chi trả (đ)</th>
+                    <th class="number">Thực thu (đ)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.theoBacSi)}">
+                    <td colspan="9" class="empty">Không có dữ liệu bác sĩ trong kỳ thống kê.</td>
+                </tr>
+                <tr th:each="row, stat : ${report.theoBacSi}"
+                    data-series-row="doctor"
+                    th:attr="data-label=${row.tenNhom},
+                             data-visits=${row.soLuotKham},
+                             data-exam=${row.tienKham},
+                             data-drug=${row.tienThuoc},
+                             data-ins=${row.tienBHChiTra},
+                             data-net=${row.thucThu}">
+                    <td th:text="${stat.count}">1</td>
+                    <td><strong th:text="${row.maNhom}">BS001</strong></td>
+                    <td th:text="${row.tenNhom}">Chuyên khoa I Nguyễn Minh An</td>
+                    <td th:text="${row.thongTinPhu}">Nội tổng quát</td>
+                    <td class="number" th:text="${row.soLuotKham}">0</td>
+                    <td class="number" th:text="${row.tienKhamText}">0</td>
+                    <td class="number" th:text="${row.tienThuocText}">0</td>
+                    <td class="number m13-col-ins" th:text="${row.tienBHChiTraText}">0</td>
+                    <td class="number m13-col-net" th:text="${row.thucThuText}">0</td>
+                </tr>
+                </tbody>
+                <tfoot>
+                <tr class="m13-total-row">
+                    <td colspan="4"><strong>TỔNG CỘNG ĐỐI KHỚP</strong></td>
+                    <td class="number"><strong th:text="${report.tongLuotKham}">0</strong></td>
+                    <td class="number"><strong th:text="${report.tongTienKhamNumber}">0</strong></td>
+                    <td class="number"><strong th:text="${report.tongTienThuocNumber}">0</strong></td>
+                    <td class="number m13-col-ins"><strong th:text="${report.tongTienBHChiTraNumber}">0</strong></td>
+                    <td class="number m13-col-net"><strong th:text="${report.tongThucThuNumber}">0</strong></td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Bảng 3: Chi tiết Hóa đơn đã thanh toán -->
+        <div id="tab-invoices" class="scroll m13-tab-pane" hidden>
+            <table id="m13InvoiceTable">
+                <thead>
+                <tr>
+                    <th style="width:52px;">STT</th>
+                    <th>Mã HĐ</th>
+                    <th>Ngày TT</th>
+                    <th>Bệnh nhân</th>
+                    <th>Chuyên khoa</th>
+                    <th>Bác sĩ</th>
+                    <th>Loại BH</th>
+                    <th class="number">Tiền khám</th>
+                    <th class="number">Tiền thuốc</th>
+                    <th class="number">BH trả</th>
+                    <th class="number">Thực thu</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.danhSachHoaDon)}">
+                    <td colspan="11" class="empty">Không có hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</td>
+                </tr>
+                <tr th:each="inv, stat : ${report.danhSachHoaDon}">
+                    <td th:text="${stat.count}">1</td>
+                    <td>
+                        <strong th:text="${inv.maHoaDon}">HD-20270102-001</strong>
+                        <small th:text="${inv.maPhieuKham}">PK-20270102-001</small>
+                    </td>
+                    <td th:text="${inv.ngayThanhToanText}">02/01/2027 08:42</td>
+                    <td th:text="${inv.hoTenBenhNhan}">Nguyễn Văn A</td>
+                    <td th:text="${inv.tenChuyenKhoa}">Nội tổng quát</td>
+                    <td th:text="${inv.tenBacSi}">Nguyễn Minh An</td>
+                    <td><span class="badge" th:text="${inv.tenLoaiBH}">Loại 1</span></td>
+                    <td class="number" th:text="${inv.tienKhamText}">0</td>
+                    <td class="number" th:text="${inv.tienThuocText}">0</td>
+                    <td class="number m13-col-ins" th:text="${inv.tienBHChiTraText}">0</td>
+                    <td class="number m13-col-net" th:text="${inv.thucThuText}">0</td>
+                </tr>
+                </tbody>
+                <tfoot>
+                <tr class="m13-total-row">
+                    <td colspan="7"><strong>TỔNG CỘNG (<span th:text="${report.tongLuotKham}">0</span> hóa đơn)</strong></td>
+                    <td class="number"><strong th:text="${report.tongTienKhamNumber}">0</strong></td>
+                    <td class="number"><strong th:text="${report.tongTienThuocNumber}">0</strong></td>
+                    <td class="number m13-col-ins"><strong th:text="${report.tongTienBHChiTraNumber}">0</strong></td>
+                    <td class="number m13-col-net"><strong th:text="${report.tongThucThuNumber}">0</strong></td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+    </section>
+
+</main>
+</body>
+</html>

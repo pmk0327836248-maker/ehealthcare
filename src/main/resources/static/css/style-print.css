@@ -407,10 +407,10 @@
         font-family: "Inter", "Segoe UI", Arial, Helvetica, sans-serif !important;
     }
 
-    header,
+    header:not(.print-header),
     nav,
     aside,
-    footer,
+    footer:not(.print-footer),
     .app-header,
     .sidebar,
     .search-bar,

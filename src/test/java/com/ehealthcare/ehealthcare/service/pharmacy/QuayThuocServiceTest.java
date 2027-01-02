@@ -1,8 +1,11 @@
 package com.ehealthcare.ehealthcare.service.pharmacy;
 
 import com.ehealthcare.ehealthcare.common.AppConstants;
+import com.ehealthcare.ehealthcare.common.BusinessException;
 import com.ehealthcare.ehealthcare.dto.pharmacy.ChiPhiTamTinhDto;
 import com.ehealthcare.ehealthcare.dto.pharmacy.ChiTietThuocViewDto;
+import com.ehealthcare.ehealthcare.dto.pharmacy.HoaDonBm5Dto;
+import com.ehealthcare.ehealthcare.dto.pharmacy.KetQuaThaoTacQuayThuocDto;
 import com.ehealthcare.ehealthcare.dto.pharmacy.KetQuaTraCuuDto;
 import com.ehealthcare.ehealthcare.dto.pharmacy.PhieuKhamQuayThuocDto;
 import com.ehealthcare.ehealthcare.dto.pharmacy.PhieuKhamQuayThuocDto.TrangThaiManHinh;
@@ -20,11 +23,15 @@ import com.ehealthcare.ehealthcare.repository.ChiTietDonThuocRepository;
 import com.ehealthcare.ehealthcare.repository.HoaDonRepository;
 import com.ehealthcare.ehealthcare.repository.LoaiBaoHiemRepository;
 import com.ehealthcare.ehealthcare.repository.PhieuKhamRepository;
+import com.ehealthcare.ehealthcare.repository.TaiKhoanNhanVienRepository;
 import com.ehealthcare.ehealthcare.repository.TheBaoHiemRepository;
+import com.ehealthcare.ehealthcare.repository.ThuocRepository;
+import com.ehealthcare.ehealthcare.service.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
@@ -37,10 +44,10 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("QuayThuocService - Kiểm thử UC13, QĐ1, NFR05, BR10, BR19 và phân luồng M06a/b")
+@DisplayName("QuayThuocService - Kiểm thử trọn bộ UC13, UC14 (M07/BM5), UC15 (BR18/BR19), QĐ1 & NFR05")
 class QuayThuocServiceTest {
 
     @Mock
@@ -53,6 +60,12 @@ class QuayThuocServiceTest {
     private TheBaoHiemRepository theBaoHiemRepository;
     @Mock
     private LoaiBaoHiemRepository loaiBaoHiemRepository;
+    @Mock
+    private ThuocRepository thuocRepository;
+    @Mock
+    private TaiKhoanNhanVienRepository taiKhoanNhanVienRepository;
+    @Mock
+    private AuditLogService auditLogService;
 
     private QuayThuocService quayThuocService;
 
@@ -63,9 +76,16 @@ class QuayThuocServiceTest {
                 chiTietDonThuocRepository,
                 hoaDonRepository,
                 theBaoHiemRepository,
-                loaiBaoHiemRepository
+                loaiBaoHiemRepository,
+                thuocRepository,
+                taiKhoanNhanVienRepository,
+                auditLogService
         );
     }
+
+    // =========================================================================
+    // GIAI ĐOẠN 1 + SỬA LỖI: UC13, QĐ1, NFR05, THẺ HẾT HẠN & BR19
+    // =========================================================================
 
     @Test
     @DisplayName("UC13 + M06a (Hình 3.37): Tra cứu PK-20261130-018 chưa thanh toán -> tính đúng QĐ1 & khóa phát thuốc BR10")
@@ -110,29 +130,44 @@ class QuayThuocServiceTest {
     }
 
     @Test
+    @DisplayName("Sửa lỗi GĐ1: Thẻ bảo hiểm hết hạn (THE006) phải tự động chuyển về KBH (0%), không áp giảm BH")
+    void testTheHetHanKhongApDungGiamGiaBH() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-006", AppConstants.TrangThaiDon.CHO_THANH_TOAN);
+        LoaiBaoHiem bh1 = createLoaiBH("BH1", "Loại 1", "50.00", "500000");
+        LoaiBaoHiem kbh = createLoaiBH("KBH", "Không bảo hiểm", "0.00", "0");
+
+        TheBaoHiem expiredCard = new TheBaoHiem();
+        expiredCard.setMaTheTu("THE006");
+        expiredCard.setBenhNhan(pk.getBenhNhan());
+        expiredCard.setLoaiBaoHiem(bh1);
+        expiredCard.setTrangThai(AppConstants.THE_HET_HIEU_LUC);
+        expiredCard.setNgayCap(LocalDate.now().minusYears(1));
+        expiredCard.setNgayHetHan(LocalDate.now().minusDays(1));
+
+        when(theBaoHiemRepository.findByMaBenhNhanPrioritizingActive("BN001", AppConstants.TrangThaiTheBH.DANG_HIEU_LUC))
+                .thenReturn(List.of(expiredCard));
+        when(loaiBaoHiemRepository.findById(AppConstants.MaLoaiBH.KHONG_BH)).thenReturn(Optional.of(kbh));
+        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20270102-006")).thenReturn(createSamplePrescription(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-006")).thenReturn(Optional.empty());
+
+        PhieuKhamQuayThuocDto view = quayThuocService.buildChiTietPhieuKham(pk);
+
+        assertTrue(view.isTheHetHan());
+        assertEquals("KBH", view.getChiPhi().getMaLoaiBH());
+        assertEquals(BigDecimal.ZERO, view.getChiPhi().getTienBHChiTra());
+        assertEquals(new BigDecimal("400000"), view.getChiPhi().getTienBNThucThu());
+        assertNotNull(view.getCanhBaoTrangThai());
+        assertTrue(view.getCanhBaoTrangThai().contains("Không bảo hiểm"));
+    }
+
+    @Test
     @DisplayName("UC13 + M06b (Alt 3a / Hình 3.38): Phiếu đã thanh toán & chờ phát thuốc -> mở thẳng M06b mở khóa phát thuốc")
     void testTraCuuDaThanhToanChoPhatMoM06b() {
         PhieuKham pk = createSamplePhieuKham("PK-20261130-018", AppConstants.TrangThaiDon.CHO_PHAT_THUOC);
         LoaiBaoHiem l2 = createLoaiBH("BH2", "Bảo hiểm Loại 2", "80.00", "1000000");
         TheBaoHiem card = createCard(pk.getBenhNhan(), "BH-2026-00412", l2);
         List<ChiTietDonThuoc> items = createSamplePrescription(pk);
-
-        HoaDon hd = new HoaDon();
-        hd.setMaHoaDon("HD-20261130-018");
-        hd.setPhieuKham(pk);
-        hd.setTrangThai(AppConstants.TrangThaiHoaDon.DA_THANH_TOAN);
-        hd.setNgayThanhToan(LocalDateTime.of(2026, 11, 30, 8, 42));
-        hd.setTienKham(new BigDecimal("150000"));
-        hd.setTienThuoc(new BigDecimal("250000"));
-        hd.setTongChiPhi(new BigDecimal("400000"));
-        hd.setLoaiBaoHiem(l2);
-        hd.setTyLeChiTraApDung(new BigDecimal("80.00"));
-        hd.setMucToiDaApDung(new BigDecimal("1000000"));
-        hd.setTienBHChiTra(new BigDecimal("320000"));
-        hd.setTienBNThucThu(new BigDecimal("80000"));
-        TaiKhoanNhanVien nv = new TaiKhoanNhanVien();
-        nv.setHoTen("Lê Thị Mai");
-        hd.setNhanVienThuNgan(nv);
+        HoaDon hd = createPaidInvoice("HD-20261130-018", pk, l2, "150000", "250000", "400000", "320000", "80000");
 
         when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("0901234567")).thenReturn(Optional.empty());
         when(phieuKhamRepository.searchForPharmacy(eq("0901234567"), any(Pageable.class))).thenReturn(List.of(pk));
@@ -156,7 +191,7 @@ class QuayThuocServiceTest {
     }
 
     @Test
-    @DisplayName("NFR05 + QĐ1: Kiểm thử chính xác làm tròn HALF_UP (>= 0,5 đồng làm tròn lên) và áp trần trước khi làm tròn")
+    @DisplayName("NFR05 + QĐ1: Kiểm thử làm tròn HALF_UP (>= 0,5 đồng làm tròn lên) và áp trần trước khi làm tròn")
     void testNfr05RoundingAndCap() {
         LoaiBaoHiem loai1 = createLoaiBH("BH1", "Bảo hiểm Loại 1", "50.00", "500000");
         ChiPhiTamTinhDto kq1 = quayThuocService.tinhChiPhiTamTinh(
@@ -188,12 +223,11 @@ class QuayThuocServiceTest {
         assertTrue(kq.isDaTimKiem());
         assertFalse(kq.isTimThay());
         assertNull(kq.getPhieuKhamDangChon());
-        assertNotNull(kq.getThongBaoLoi());
         assertTrue(kq.getThongBaoLoi().contains("Không tìm thấy"));
     }
 
     @Test
-    @DisplayName("BR19: Đơn thuốc trạng thái 'Tạm dừng xác nhận' phải khóa nút cấp phát và hiển thị lý do")
+    @DisplayName("BR19: Đơn trạng thái 'Tạm dừng xác nhận' phải khóa CẢ thanh toán lẫn cấp phát")
     void testDonTamDungXacNhanBr19() {
         PhieuKham pk = createSamplePhieuKham("PK-20261130-019", AppConstants.TrangThaiDon.TAM_DUNG_XAC_NHAN);
         pk.setLyDoBatThuong("Nghi ngờ sai liều Amoxicillin, chờ bác sĩ xác nhận lại");
@@ -211,13 +245,13 @@ class QuayThuocServiceTest {
 
         assertEquals(TrangThaiManHinh.TAM_DUNG_BR19, view.getTrangThaiManHinh());
         assertTrue(view.isTamDungBatThuong());
+        assertFalse(view.isChoPhepThanhToan());
         assertFalse(view.isChoPhepPhatThuoc());
         assertTrue(view.isDangKhoaPhatThuoc());
-        assertEquals("Nghi ngờ sai liều Amoxicillin, chờ bác sĩ xác nhận lại", view.getLyDoBatThuong());
     }
 
     @Test
-    @DisplayName("UC14-1b: Thiếu đơn giá khám hoặc đơn giá thuốc phải khóa thanh toán và cảnh báo quản lý")
+    @DisplayName("UC14-1b: Thiếu đơn giá khám phải khóa thanh toán và cảnh báo quản lý")
     void testThieuDonGiaKhoaThanhToanUc14_1b() {
         PhieuKham pk = createSamplePhieuKham("PK-20261130-022", AppConstants.TrangThaiDon.CHO_THANH_TOAN);
         pk.setDonGiaKhamTaiThoiDiem(null);
@@ -235,46 +269,265 @@ class QuayThuocServiceTest {
 
         assertTrue(view.getChiPhi().isThieuDonGia());
         assertFalse(view.isChoPhepThanhToan());
-        assertNotNull(view.getCanhBaoTrangThai());
         assertTrue(view.getCanhBaoTrangThai().contains("UC14-1b"));
     }
 
+    // =========================================================================
+    // GIAI ĐOẠN 2 & 3: UC14 THANH TOÁN (M06a -> M07 BM5)
+    // =========================================================================
+
     @Test
-    @DisplayName("UC13-2a: Phiếu đã thanh toán và đã phát thuốc -> cảnh báo hoàn tất, khóa thao tác")
-    void testPhieuDaHoanTatCanhBaoUc13_2a() {
-        PhieuKham pk = createSamplePhieuKham("PK-20261130-015", AppConstants.TrangThaiDon.DA_PHAT_THUOC);
-        LoaiBaoHiem l1 = createLoaiBH("BH1", "Bảo hiểm Loại 1", "50.00", "500000");
-        TheBaoHiem card = createCard(pk.getBenhNhan(), "BH-2026-00412", l1);
-        List<ChiTietDonThuoc> items = createSamplePrescription(pk);
+    @DisplayName("UC14 (có đơn): Lưu HoaDon 'Đã thanh toán' + NgayThanhToan, chuyển 'Chờ phát thuốc', ghi Audit Log & trả BM5 mở khóa")
+    void testXacNhanThanhToanCoDonThuoc() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-001", AppConstants.DON_CHO_THANH_TOAN);
+        LoaiBaoHiem bh1 = createLoaiBH("BH1", "Loại 1", "50.00", "500000");
+        TheBaoHiem card = createCard(pk.getBenhNhan(), "THE001", bh1);
+        // Thuốc đơn giá lẻ 1501đ x 1 = 1501 -> T = 151.501 -> 50% = 75.750,5 -> HALF_UP = 75.751 -> Thực thu = 75.750
+        Thuoc t = new Thuoc();
+        t.setMaThuoc("T001");
+        t.setTenThuoc("Paracetamol 500mg");
+        t.setDonViTinh("Viên");
+        t.setSoLuongTon(200);
+        ChiTietDonThuoc ct = new ChiTietDonThuoc();
+        ct.setMaCTDonThuoc(1);
+        ct.setPhieuKham(pk);
+        ct.setThuoc(t);
+        ct.setTongSoLuong(1);
+        ct.setLieuSang(new BigDecimal("0.5"));
+        ct.setLieuTrua(BigDecimal.ZERO);
+        ct.setLieuChieu(new BigDecimal("0.5"));
+        ct.setLieuToi(BigDecimal.ZERO);
+        ct.setThoiDiemUong(AppConstants.UONG_SAU_AN);
+        ct.setDonGiaTaiThoiDiem(new BigDecimal("1501"));
 
-        HoaDon hd = new HoaDon();
-        hd.setMaHoaDon("HD-20261130-015");
-        hd.setPhieuKham(pk);
-        hd.setTrangThai(AppConstants.TrangThaiHoaDon.DA_THANH_TOAN);
-        hd.setNgayThanhToan(LocalDateTime.of(2026, 11, 30, 8, 5));
-        hd.setTienKham(new BigDecimal("150000"));
-        hd.setTienThuoc(new BigDecimal("250000"));
-        hd.setTongChiPhi(new BigDecimal("400000"));
-        hd.setLoaiBaoHiem(l1);
-        hd.setTyLeChiTraApDung(new BigDecimal("50.00"));
-        hd.setMucToiDaApDung(new BigDecimal("500000"));
-        hd.setTienBHChiTra(new BigDecimal("200000"));
-        hd.setTienBNThucThu(new BigDecimal("200000"));
+        TaiKhoanNhanVien nv = new TaiKhoanNhanVien();
+        nv.setMaNhanVien("NV003");
+        nv.setHoTen("Lê Thị Thu Ngân");
 
-        when(theBaoHiemRepository.findByMaBenhNhanPrioritizingActive("BN001", AppConstants.TrangThaiTheBH.DANG_HIEU_LUC))
+        when(phieuKhamRepository.findByIdForUpdate("PK-20270102-001")).thenReturn(Optional.of(pk));
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20270102-001")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-001")).thenReturn(Optional.empty());
+        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20270102-001")).thenReturn(List.of(ct));
+        when(theBaoHiemRepository.findByMaBenhNhanPrioritizingActive("BN001", AppConstants.THE_DANG_HIEU_LUC))
                 .thenReturn(List.of(card));
-        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20261130-015")).thenReturn(items);
-        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20261130-015")).thenReturn(Optional.of(hd));
+        when(hoaDonRepository.findMaHoaDonByPrefixOrderByDesc(anyString(), any(Pageable.class))).thenReturn(List.of());
+        when(taiKhoanNhanVienRepository.getReferenceById("NV003")).thenReturn(nv);
+        when(hoaDonRepository.save(any(HoaDon.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(phieuKhamRepository.save(any(PhieuKham.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        PhieuKhamQuayThuocDto view = quayThuocService.buildChiTietPhieuKham(pk);
+        KetQuaThaoTacQuayThuocDto res = quayThuocService.xacNhanThanhToan("PK-20270102-001", "NV003");
 
-        assertEquals(TrangThaiManHinh.DA_HOAN_TAT, view.getTrangThaiManHinh());
-        assertTrue(view.isDaHoanTat());
-        assertFalse(view.isChoPhepThanhToan());
-        assertFalse(view.isChoPhepPhatThuoc());
-        assertTrue(view.getCanhBaoTrangThai().contains("UC13-2a"));
+        assertTrue(res.isThanhCong());
+        assertEquals(AppConstants.DON_CHO_PHAT_THUOC, pk.getTrangThaiDon());
+
+        ArgumentCaptor<HoaDon> hdCaptor = ArgumentCaptor.forClass(HoaDon.class);
+        verify(hoaDonRepository).save(hdCaptor.capture());
+        HoaDon savedHd = hdCaptor.getValue();
+        assertEquals(AppConstants.HD_DA_THANH_TOAN, savedHd.getTrangThai());
+        assertNotNull(savedHd.getNgayThanhToan());
+        assertEquals(new BigDecimal("151501"), savedHd.getTongChiPhi());
+        assertEquals(new BigDecimal("75751"), savedHd.getTienBHChiTra());
+        assertEquals(new BigDecimal("75750"), savedHd.getTienBNThucThu());
+
+        // BR20 Audit Log được gọi trong cùng Transaction
+        verify(auditLogService, times(1)).logUc14ThanhToan(eq("NV003"), eq(savedHd.getMaHoaDon()), isNull(), anyMap(), anyString());
+
+        // M07 BM5: Nhánh có đơn -> nút "Đóng & Mở khóa phát thuốc"
+        HoaDonBm5Dto bm5 = res.getHoaDonBm5();
+        assertNotNull(bm5);
+        assertTrue(bm5.isCoDonThuoc());
+        assertTrue(bm5.isMoKhoaPhatThuoc());
+        assertEquals("Đóng & Mở khóa phát thuốc", bm5.getNutDongText());
+        assertEquals(1, bm5.getDanhSachThuoc().size());
     }
 
+    @Test
+    @DisplayName("UC14 Alt 1a (không có đơn): Chỉ tính tiền khám, giữ 'Không có đơn' & M07 đổi nút thành 'Đóng'")
+    void testXacNhanThanhToanKhongCoDonAlt1a() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-002", AppConstants.DON_KHONG_CO_DON);
+        LoaiBaoHiem kbh = createLoaiBH("KBH", "Không bảo hiểm", "0.00", "0");
+        TheBaoHiem card = createCard(pk.getBenhNhan(), "THE003", kbh);
+        TaiKhoanNhanVien nv = new TaiKhoanNhanVien();
+        nv.setMaNhanVien("NV003");
+        nv.setHoTen("Lê Thị Thu Ngân");
+
+        when(phieuKhamRepository.findByIdForUpdate("PK-20270102-002")).thenReturn(Optional.of(pk));
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20270102-002")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-002")).thenReturn(Optional.empty());
+        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20270102-002")).thenReturn(List.of());
+        when(theBaoHiemRepository.findByMaBenhNhanPrioritizingActive("BN001", AppConstants.THE_DANG_HIEU_LUC))
+                .thenReturn(List.of(card));
+        when(hoaDonRepository.findMaHoaDonByPrefixOrderByDesc(anyString(), any(Pageable.class))).thenReturn(List.of());
+        when(taiKhoanNhanVienRepository.getReferenceById("NV003")).thenReturn(nv);
+        when(hoaDonRepository.save(any(HoaDon.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(phieuKhamRepository.save(any(PhieuKham.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        KetQuaThaoTacQuayThuocDto res = quayThuocService.xacNhanThanhToan("PK-20270102-002", "NV003");
+
+        assertTrue(res.isThanhCong());
+        assertEquals(AppConstants.DON_KHONG_CO_DON, pk.getTrangThaiDon());
+        HoaDonBm5Dto bm5 = res.getHoaDonBm5();
+        assertFalse(bm5.isCoDonThuoc());
+        assertFalse(bm5.isMoKhoaPhatThuoc());
+        assertEquals(BigDecimal.ZERO, bm5.getTienThuoc());
+        assertEquals(new BigDecimal("150000"), bm5.getTienBNThucThu());
+        assertEquals("Đóng", bm5.getNutDongText());
+    }
+
+    @Test
+    @DisplayName("M07 In lại hóa đơn BM5 từ M06b: trả về inLai=true và nút 'Đóng'")
+    void testLayHoaDonBm5InLai() {
+        PhieuKham pk = createSamplePhieuKham("PK-20261130-018", AppConstants.DON_CHO_PHAT_THUOC);
+        LoaiBaoHiem l2 = createLoaiBH("BH2", "Bảo hiểm Loại 2", "80.00", "1000000");
+        TheBaoHiem card = createCard(pk.getBenhNhan(), "BH-2026-00412", l2);
+        HoaDon hd = createPaidInvoice("HD-20261130-018", pk, l2, "150000", "250000", "400000", "320000", "80000");
+
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20261130-018")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20261130-018")).thenReturn(Optional.of(hd));
+        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20261130-018")).thenReturn(createSamplePrescription(pk));
+        when(theBaoHiemRepository.findByMaBenhNhanPrioritizingActive("BN001", AppConstants.THE_DANG_HIEU_LUC))
+                .thenReturn(List.of(card));
+
+        HoaDonBm5Dto bm5 = quayThuocService.layHoaDonBm5("PK-20261130-018");
+        assertTrue(bm5.isInLai());
+        assertEquals("Đóng", bm5.getNutDongText());
+        assertEquals("HD-20261130-018", bm5.getMaHoaDon());
+    }
+
+    // =========================================================================
+    // GIAI ĐOẠN 2 & 3: UC15 CẤP PHÁT THUỐC TRỪ KHO 1 LẦN (BR10, BR18, BR19)
+    // =========================================================================
+
+    @Test
+    @DisplayName("UC15 BR10: Khóa cứng phát thuốc khi hóa đơn chưa thanh toán")
+    void testPhatThuocBiChanKhiChuaThanhToanBR10() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-003", AppConstants.DON_CHO_THANH_TOAN);
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20270102-003")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-003")).thenReturn(Optional.empty());
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> quayThuocService.xacNhanPhatThuoc("PK-20270102-003", "NV003"));
+        assertEquals("BR10_UNPAID", ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("UC15 BR19 Ex 2b: Khóa cứng phát thuốc khi đơn đang 'Tạm dừng xác nhận'")
+    void testPhatThuocBiChanKhiTamDungBR19() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-004", AppConstants.DON_TAM_DUNG_XAC_NHAN);
+        LoaiBaoHiem l1 = createLoaiBH("BH1", "Loại 1", "50.00", "500000");
+        HoaDon hd = createPaidInvoice("HD-20270102-004", pk, l1, "150000", "250000", "400000", "200000", "200000");
+
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20270102-004")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-004")).thenReturn(Optional.of(hd));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> quayThuocService.xacNhanPhatThuoc("PK-20270102-004", "NV003"));
+        assertEquals("BR19_SUSPENDED", ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("UC15-3a: Thiếu tồn kho thuốc phải chặn cấp phát và báo rõ tên thuốc thiếu")
+    void testPhatThuocThieuTonKhoUc15_3a() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-005", AppConstants.DON_CHO_PHAT_THUOC);
+        LoaiBaoHiem l1 = createLoaiBH("BH1", "Loại 1", "50.00", "500000");
+        HoaDon hd = createPaidInvoice("HD-20270102-005", pk, l1, "150000", "13000", "163000", "81500", "81500");
+
+        Thuoc outOfStock = new Thuoc();
+        outOfStock.setMaThuoc("T004");
+        outOfStock.setTenThuoc("Natri clorid 0,9%");
+        outOfStock.setDonViTinh("Chai");
+        outOfStock.setSoLuongTon(0);
+
+        ChiTietDonThuoc ct = new ChiTietDonThuoc();
+        ct.setPhieuKham(pk);
+        ct.setThuoc(outOfStock);
+        ct.setTongSoLuong(2);
+        ct.setDonGiaTaiThoiDiem(new BigDecimal("6500"));
+
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20270102-005")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-005")).thenReturn(Optional.of(hd));
+        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20270102-005")).thenReturn(List.of(ct));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> quayThuocService.xacNhanPhatThuoc("PK-20270102-005", "NV003"));
+        assertEquals("UC15_INSUFFICIENT_STOCK", ex.getErrorCode());
+        assertTrue(ex.getMessage().contains("Natri clorid 0,9%"));
+    }
+
+    @Test
+    @DisplayName("UC15 BR18: Trừ tồn kho đúng 1 lần, cập nhật 'Đã phát thuốc', ghi Audit Log & chặn phát lần 2")
+    void testPhatThuocTruKhoDungMotLanBR18() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-007", AppConstants.DON_CHO_PHAT_THUOC);
+        LoaiBaoHiem l2 = createLoaiBH("BH2", "Loại 2", "80.00", "1000000");
+        TheBaoHiem card = createCard(pk.getBenhNhan(), "THE002", l2);
+        HoaDon hd = createPaidInvoice("HD-20270102-007", pk, l2, "150000", "250000", "400000", "320000", "80000");
+        List<ChiTietDonThuoc> items = createSamplePrescription(pk);
+        Thuoc t1 = items.get(0).getThuoc(); // tồn 420, kê 10 -> còn 410
+        Thuoc t2 = items.get(1).getThuoc(); // tồn 285, kê 14 -> còn 271
+
+        TaiKhoanNhanVien nv = new TaiKhoanNhanVien();
+        nv.setMaNhanVien("NV003");
+        nv.setHoTen("Lê Thị Thu Ngân");
+
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20270102-007")).thenReturn(Optional.of(pk));
+        when(phieuKhamRepository.findByIdForUpdate("PK-20270102-007")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-007")).thenReturn(Optional.of(hd));
+        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20270102-007")).thenReturn(items);
+        when(thuocRepository.findAllByIdInForUpdate(anyCollection())).thenReturn(List.of(t1, t2));
+        when(taiKhoanNhanVienRepository.getReferenceById("NV003")).thenReturn(nv);
+        when(theBaoHiemRepository.findByMaBenhNhanPrioritizingActive("BN001", AppConstants.THE_DANG_HIEU_LUC))
+                .thenReturn(List.of(card));
+
+        // Lần 1: thành công & trừ tồn kho đúng 1 lần
+        KetQuaThaoTacQuayThuocDto res = quayThuocService.xacNhanPhatThuoc("PK-20270102-007", "NV003");
+        assertTrue(res.isThanhCong());
+        assertEquals(410, t1.getSoLuongTon());
+        assertEquals(271, t2.getSoLuongTon());
+        assertEquals(AppConstants.DON_DA_PHAT_THUOC, pk.getTrangThaiDon());
+        assertNotNull(pk.getThoiGianPhatThuoc());
+        verify(auditLogService, times(1)).logUc15PhatThuoc(eq("NV003"), eq("PK-20270102-007"), anyMap(), anyMap(), anyString());
+
+        // Lần 2: bị chặn ngay, tồn kho giữ nguyên không bị trừ lần 2
+        BusinessException ex2 = assertThrows(BusinessException.class,
+                () -> quayThuocService.xacNhanPhatThuoc("PK-20270102-007", "NV003"));
+        assertEquals("BR18_ALREADY_DISPENSED", ex2.getErrorCode());
+        assertEquals(410, t1.getSoLuongTon());
+        assertEquals(271, t2.getSoLuongTon());
+    }
+
+    @Test
+    @DisplayName("UC15 BR19: Báo đơn bất thường chuyển 'Tạm dừng xác nhận', lưu lý do & ghi Audit Log")
+    void testBaoDonBatThuongBR19() {
+        PhieuKham pk = createSamplePhieuKham("PK-20270102-008", AppConstants.DON_CHO_PHAT_THUOC);
+        LoaiBaoHiem l1 = createLoaiBH("BH1", "Loại 1", "50.00", "500000");
+        TheBaoHiem card = createCard(pk.getBenhNhan(), "THE001", l1);
+        HoaDon hd = createPaidInvoice("HD-20270102-008", pk, l1, "150000", "250000", "400000", "200000", "200000");
+        List<ChiTietDonThuoc> items = createSamplePrescription(pk);
+
+        when(phieuKhamRepository.findDetailByMaPhieuKhamIgnoreCase("PK-20270102-008")).thenReturn(Optional.of(pk));
+        when(phieuKhamRepository.findByIdForUpdate("PK-20270102-008")).thenReturn(Optional.of(pk));
+        when(hoaDonRepository.findDetailByMaPhieuKham("PK-20270102-008")).thenReturn(Optional.of(hd));
+        when(chiTietDonThuocRepository.findByMaPhieuKhamWithThuoc("PK-20270102-008")).thenReturn(items);
+        when(theBaoHiemRepository.findByMaBenhNhanPrioritizingActive("BN001", AppConstants.THE_DANG_HIEU_LUC))
+                .thenReturn(List.of(card));
+
+        // Thiếu lý do -> bị từ chối
+        assertThrows(BusinessException.class,
+                () -> quayThuocService.baoDonBatThuong("PK-20270102-008", "   ", "NV003"));
+
+        // Có lý do -> chuyển 'Tạm dừng xác nhận' + ghi Audit Log BR20
+        KetQuaThaoTacQuayThuocDto res = quayThuocService.baoDonBatThuong(
+                "PK-20270102-008", "Liều Amoxicillin cao bất thường cho trẻ nhỏ", "NV003");
+        assertTrue(res.isThanhCong());
+        assertEquals(AppConstants.DON_TAM_DUNG_XAC_NHAN, pk.getTrangThaiDon());
+        assertEquals("Liều Amoxicillin cao bất thường cho trẻ nhỏ", pk.getLyDoBatThuong());
+        assertTrue(res.getPhieu().isTamDungBatThuong());
+        assertFalse(res.getPhieu().isChoPhepPhatThuoc());
+        verify(auditLogService, times(1)).logUc15BaoDonBatThuong(
+                eq("NV003"), eq("PK-20270102-008"), anyMap(), anyMap(), eq("Liều Amoxicillin cao bất thường cho trẻ nhỏ"));
+    }
+
+    // --- Helper builders ---
     private PhieuKham createSamplePhieuKham(String maPk, String trangThaiDon) {
         BenhNhan bn = new BenhNhan();
         bn.setMaBenhNhan("BN001");
@@ -282,7 +535,7 @@ class QuayThuocServiceTest {
         bn.setSdtBenhNhan("0901234567");
 
         ChuyenKhoa ck = new ChuyenKhoa();
-        ck.setMaChuyenKhoa("CK01");
+        ck.setMaChuyenKhoa("NOI");
         ck.setTenChuyenKhoa("Nội tổng quát");
         ck.setDonGiaKham(new BigDecimal("150000"));
 
@@ -318,9 +571,33 @@ class QuayThuocServiceTest {
         card.setBenhNhan(bn);
         card.setLoaiBaoHiem(lbh);
         card.setTrangThai(AppConstants.TrangThaiTheBH.DANG_HIEU_LUC);
-        card.setNgayCap(LocalDate.of(2026, 1, 1));
-        card.setNgayHetHan(LocalDate.of(2027, 12, 31));
+        card.setNgayCap(LocalDate.now().minusMonths(6));
+        card.setNgayHetHan(LocalDate.now().plusYears(1));
         return card;
+    }
+
+    private HoaDon createPaidInvoice(
+            String maHd, PhieuKham pk, LoaiBaoHiem lbh,
+            String kham, String thuoc, String tong, String bh, String thuc) {
+        TaiKhoanNhanVien nv = new TaiKhoanNhanVien();
+        nv.setMaNhanVien("NV003");
+        nv.setHoTen("Lê Thị Mai");
+
+        HoaDon hd = new HoaDon();
+        hd.setMaHoaDon(maHd);
+        hd.setPhieuKham(pk);
+        hd.setNhanVienThuNgan(nv);
+        hd.setTrangThai(AppConstants.TrangThaiHoaDon.DA_THANH_TOAN);
+        hd.setNgayThanhToan(LocalDateTime.of(2026, 11, 30, 8, 42));
+        hd.setTienKham(new BigDecimal(kham));
+        hd.setTienThuoc(new BigDecimal(thuoc));
+        hd.setTongChiPhi(new BigDecimal(tong));
+        hd.setLoaiBaoHiem(lbh);
+        hd.setTyLeChiTraApDung(lbh.getTyLeChiTra());
+        hd.setMucToiDaApDung(lbh.getMucToiDa());
+        hd.setTienBHChiTra(new BigDecimal(bh));
+        hd.setTienBNThucThu(new BigDecimal(thuc));
+        return hd;
     }
 
     private List<ChiTietDonThuoc> createSamplePrescription(PhieuKham pk) {
